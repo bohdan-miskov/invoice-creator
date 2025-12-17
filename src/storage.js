@@ -56,6 +56,16 @@ export function addProductRow() {
   container.appendChild(row);
 }
 
+export function deleteLastProductRow() {
+  const container = document.getElementById("items");
+  const rows = [...document.querySelectorAll(".item-row")];
+  console.log("🚀 ~ deleteLastProductRow ~ rows:", rows);
+
+  if (rows.length > 1) {
+    container.removeChild(rows[rows.length - 1]);
+  }
+}
+
 // Директорія
 export let directoryHandle = null;
 

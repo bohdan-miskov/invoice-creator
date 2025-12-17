@@ -2,6 +2,7 @@ import { generateDocx } from "./docxGenerator";
 import {
   addProductRow,
   chooseDirectory,
+  deleteLastProductRow,
   initInvoiceDate,
   loadInvoiceNumber,
   updateProductDatalist,
@@ -14,6 +15,9 @@ document.querySelector('input[name="invoiceNumber"]').value =
 
 // Події
 document.getElementById("addRowBtn").addEventListener("click", addProductRow);
+document
+  .getElementById("deleteLastRowBtn")
+  .addEventListener("click", deleteLastProductRow);
 document
   .getElementById("chooseDirBtn")
   .addEventListener("click", chooseDirectory);
