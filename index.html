@@ -7,7 +7,7 @@
     <title>Invoices generator</title>
     <script type="module" crossorigin src="/invoice-creator/index.js"></script>
     <link rel="modulepreload" crossorigin href="/invoice-creator/assets/vendor-uWM_4msG.js">
-    <link rel="stylesheet" crossorigin href="/invoice-creator/assets/index-kQoft3Rq.css">
+    <link rel="stylesheet" crossorigin href="/invoice-creator/assets/index-6lse92Xy.css">
   </head>
   <body>
     <h1>Створення видаткової накладної</h1>
@@ -53,10 +53,13 @@
         <button type="button" id="chooseDirBtn">Вибрати папку</button>
         <span id="chosenPathLabel">(не вибрано)</span>
       </label>
-
+      <label class="checkbox-wrapper">
+        <input type="checkbox" id="hasDiscountCheckbox" name="hasDiscount" />
+        <span>Додати колонку знижки</span>
+      </label>
       <h3>Товари</h3>
       <div id="items">
-        <div class="item-row">
+        <!-- <div class="item-row">
           <input
             name="productName"
             list="products"
@@ -82,12 +85,19 @@
             placeholder="Ціна"
             required
           />
-        </div>
+        </div> -->
       </div>
 
       <datalist id="products"></datalist>
 
-      <button type="button" id="addRowBtn">Додати товар</button>
+      <ul class="operation-btn-list">
+        <li><button type="button" id="addRowBtn">Додати товар</button></li>
+        <li>
+          <button type="button" id="deleteLastRowBtn">
+            Видалити останній товар
+          </button>
+        </li>
+      </ul>
       <button type="submit">Створити DOCX</button>
     </form>
     <div id="saveStatus"></div>
