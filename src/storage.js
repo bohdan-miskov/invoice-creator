@@ -1,5 +1,7 @@
 import { saveAs } from "file-saver";
 
+let discountDisplay = false;
+
 // Дата
 export function initInvoiceDate() {
   const input = document.getElementById("invoiceDate");
@@ -52,6 +54,14 @@ export function addProductRow() {
     <input name="qty" type="number" step="1" placeholder="Кількість" required>
     <input name="measurementUnit" placeholder="Одиниця вимірювання" required/>
     <input name="price" type="number" step="0.01" placeholder="Ціна" required>
+    <input 
+      name="discount" 
+      type="number" 
+      step="0.01" 
+      placeholder="Знижка (%)" 
+      class="${discountDisplay ? "" : "hidden"}" 
+      ${discountDisplay ? "required" : ""}
+    >
   `;
   container.appendChild(row);
 }
@@ -64,6 +74,22 @@ export function deleteLastProductRow() {
   if (rows.length > 1) {
     container.removeChild(rows[rows.length - 1]);
   }
+}
+
+export function toggleDiscountInputs(isEnabled) {
+  discountDisplay = isEnabled;
+  const discountInputs = document.querySelectorAll('input[name="discount"]');
+  discountInputs.forEach((input) => {
+    if (isEnabled) {
+      input.classList.remove("hidden");
+      input.setAttribute("required", "required");
+      // input.value = input.value || 0;
+    } else {
+      input.classList.add("hidden");
+      input.removeAttribute("required");
+      // input.value = 0;
+    }
+  });
 }
 
 // Директорія

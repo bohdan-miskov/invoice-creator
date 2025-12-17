@@ -9,6 +9,7 @@ import {
 } from "./storage";
 import { sumToWordsUA } from "./sumToWordsUa";
 import templateUrl from "/template.docx?url";
+import extendDiscTemplateUrl from "/extendedSaleTemplate.docx?url";
 
 export async function generateDocx(form) {
   const fileName = form.fileName.value.trim();
@@ -22,6 +23,9 @@ export async function generateDocx(form) {
     month: "long",
     year: "numeric",
   });
+  const hasDiscount = form.hasDiscount.checked;
+  console.dir(form.hasDiscount);
+  console.dir(form);
 
   const rows = Array.from(document.querySelectorAll("#items .item-row")).map(
     (row, index) => {
@@ -34,18 +38,31 @@ export async function generateDocx(form) {
         .querySelector('input[name="measurementUnit"]')
         .value.trim();
       const sum = +(qty * price).toFixed(2);
-      return {
+      const rowData = {
         no: index + 1,
         productName,
         qty,
-        measurementUnit,
+        msU: measurementUnit,
         price: price.toFixed(2),
-        sum: sum.toFixed(2),
+        sumAll: sum.toFixed(2),
       };
+
+      if (hasDiscount) {
+        const discountPercent = parseFloat(
+          row.querySelector('input[name="discount"]').value
+        );
+        const discount = ((sum * discountPercent) / 100).toFixed(2);
+        rowData.disc = discount;
+        rowData.sumDisc = (sum - discount).toFixed(2);
+      }
+
+      return rowData;
     }
   );
 
-  const total = rows.reduce((acc, r) => acc + parseFloat(r.sum), 0).toFixed(2);
+  const total = rows
+    .reduce((acc, r) => acc + parseFloat(r.sumAll), 0)
+    .toFixed(2);
 
   const allProducts = new Set([
     ...loadProductsFromStorage(),
@@ -54,15 +71,14 @@ export async function generateDocx(form) {
   saveProductsToStorage([...allProducts]);
   updateProductDatalist();
   saveInvoiceNumber(invoiceNumber);
-
-  const templateContent = await fetch(templateUrl).then((res) =>
-    res.arrayBuffer()
-  );
+  const url = hasDiscount ? extendDiscTemplateUrl : templateUrl;
+  console.log("🚀 ~ generateDocx ~ url:", url);
+  const templateContent = await fetch(url).then((res) => res.arrayBuffer());
   console.log("🚀 ~ generateDocx ~ templateContent:", templateContent);
   const zip = new PizZip(templateContent);
   const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
 
-  doc.render({
+  const docObject = {
     supplier,
     buyer,
     invoiceNumber,
@@ -71,7 +87,23 @@ export async function generateDocx(form) {
     length: rows.length,
     total,
     totalWithWords: sumToWordsUA(total),
-  });
+  };
+
+  if (hasDiscount) {
+    const totalDiscount = rows
+      .reduce((acc, r) => acc + parseFloat(r.disc), 0)
+      .toFixed(2);
+    docObject.tDisc = totalDiscount;
+
+    const totalSum = rows
+      .reduce((acc, r) => acc + parseFloat(r.sumDisc), 0)
+      .toFixed(2);
+    docObject.totalS = totalSum;
+
+    docObject.totalWithWords = sumToWordsUA(totalSum);
+  }
+
+  doc.render(docObject);
 
   const blob = doc.getZip().generate({
     type: "blob",

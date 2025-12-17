@@ -5,6 +5,7 @@ import {
   deleteLastProductRow,
   initInvoiceDate,
   loadInvoiceNumber,
+  toggleDiscountInputs,
   updateProductDatalist,
 } from "./storage";
 
@@ -19,9 +20,14 @@ document
   .getElementById("deleteLastRowBtn")
   .addEventListener("click", deleteLastProductRow);
 document
+  .getElementById("hasDiscountCheckbox")
+  .addEventListener("change", (e) => toggleDiscountInputs(e.target.checked));
+document
   .getElementById("chooseDirBtn")
   .addEventListener("click", chooseDirectory);
 document.getElementById("invoiceForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   await generateDocx(e.target);
 });
+
+addProductRow();

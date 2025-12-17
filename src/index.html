@@ -51,10 +51,13 @@
         <button type="button" id="chooseDirBtn">Вибрати папку</button>
         <span id="chosenPathLabel">(не вибрано)</span>
       </label>
-
+      <label class="checkbox-wrapper">
+        <input type="checkbox" id="hasDiscountCheckbox" name="hasDiscount" />
+        <span>Додати колонку знижки</span>
+      </label>
       <h3>Товари</h3>
       <div id="items">
-        <div class="item-row">
+        <!-- <div class="item-row">
           <input
             name="productName"
             list="products"
@@ -80,7 +83,7 @@
             placeholder="Ціна"
             required
           />
-        </div>
+        </div> -->
       </div>
 
       <datalist id="products"></datalist>
