@@ -106,6 +106,7 @@ export interface GenerateDocxParams extends InvoiceFormData {
 }
 
 export interface GenerateDocxResult extends SaveStatusState {
+  success: boolean;
   products: string[];
   history: SavedInvoiceRecord[];
   quotaExceeded: boolean;

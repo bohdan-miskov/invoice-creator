@@ -1,5 +1,11 @@
 export function sumToWordsUA(amount: number | string): string {
   const numericAmount = typeof amount === "string" ? parseFloat(amount) : amount;
+  if (!Number.isFinite(numericAmount)) return "";
+
+  const isNegative = numericAmount < 0;
+  const totalKopiyky = Math.round(Math.abs(numericAmount) * 100);
+  const hryvnias = Math.floor(totalKopiyky / 100);
+  const kopiyky = totalKopiyky % 100;
 
   const unitsFeminine = [
     "",
@@ -110,11 +116,20 @@ export function sumToWordsUA(amount: number | string): string {
   function numberToWords(n: number): string {
     if (n === 0) return "нуль";
 
-    const millions = Math.floor(n / 1_000_000);
+    const billions = Math.floor(n / 1_000_000_000);
+    const millions = Math.floor((n % 1_000_000_000) / 1_000_000);
     const thousands = Math.floor((n % 1_000_000) / 1_000);
     const rest = n % 1_000;
 
     let result = "";
+
+    if (billions > 0) {
+      result +=
+        groupToWords(billions) +
+        " " +
+        getWordForm(billions, ["мільярд", "мільярди", "мільярдів"]) +
+        " ";
+    }
 
     if (millions > 0) {
       result +=
@@ -139,16 +154,16 @@ export function sumToWordsUA(amount: number | string): string {
     return result.trim();
   }
 
-  const hryvnias = Math.floor(numericAmount);
-  const kopiyky = Math.round((numericAmount - hryvnias) * 100);
-
   const hryvniaWords = numberToWords(hryvnias);
-  const hryvniaForm = getWordForm(hryvnias, ["гривня", "гривні", "гривень"]);
+  if (!hryvniaWords) return "";
 
+  const hryvniaForm = getWordForm(hryvnias, ["гривня", "гривні", "гривень"]);
   const kopiykyWords = groupToWords(kopiyky, "feminine");
   const kopiykyForm = getWordForm(kopiyky, ["копійка", "копійки", "копійок"]);
 
-  return `${
+  const formatted = `${
     hryvniaWords[0].toUpperCase() + hryvniaWords.slice(1)
   } ${hryvniaForm} ${kopiykyWords} ${kopiykyForm}`;
+
+  return isNegative ? `Мінус ${formatted.toLowerCase()}` : formatted;
 }

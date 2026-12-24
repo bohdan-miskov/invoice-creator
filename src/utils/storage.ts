@@ -11,6 +11,7 @@ const LAST_INVOICE_NUMBER_KEY = "lastInvoiceNumber";
 const PRODUCTS_KEY = "products";
 const SAVE_DIR_NAME_KEY = "saveDirName";
 const INVOICE_HISTORY_KEY = "invoiceHistory";
+const INVOICE_DRAFT_KEY = "invoiceDraft";
 
 export const MAX_HISTORY_ITEMS = 10;
 // Most browsers provide ~5 MiB per origin for localStorage
@@ -47,14 +48,46 @@ export function getTodayDateString(): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+export function parseLocalDate(dateString: string): Date {
+  const match = dateString.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const [, year, month, day] = match;
+    return new Date(Number(year), Number(month) - 1, Number(day));
+  }
+  const fallback = new Date(dateString);
+  return Number.isNaN(fallback.getTime()) ? new Date() : fallback;
+}
+
+function generateRandomInvoiceNumber(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
 export function loadInvoiceNumber(): string {
   try {
     const data = localStorage.getItem(LAST_INVOICE_NUMBER_KEY);
-    return data
-      ? String(Number(JSON.parse(data)) + 43)
-      : String(Math.floor(100000 + Math.random() * 900000));
+    if (!data) return generateRandomInvoiceNumber();
+
+    const parsed: unknown = JSON.parse(data);
+    const raw = typeof parsed === "number" ? String(parsed) : String(parsed ?? "").trim();
+
+    if (/^\d+$/.test(raw)) {
+      const next = Number(raw) + 43;
+      return Number.isFinite(next) ? String(next) : generateRandomInvoiceNumber();
+    }
+
+    // Preserve alphanumeric prefix (e.g. "А-102" -> "А-145") instead of returning NaN
+    const trailingNumberMatch = raw.match(/^(.*?)(\d+)$/);
+    if (trailingNumberMatch) {
+      const [, prefix, digits] = trailingNumberMatch;
+      const next = Number(digits) + 43;
+      if (Number.isFinite(next)) {
+        return `${prefix}${String(next).padStart(digits.length, "0")}`;
+      }
+    }
+
+    return generateRandomInvoiceNumber();
   } catch {
-    return String(Math.floor(100000 + Math.random() * 900000));
+    return generateRandomInvoiceNumber();
   }
 }
 
@@ -151,6 +184,58 @@ export function removeInvoiceFromHistory(id: string): SavedInvoiceRecord[] {
   return next;
 }
 
+export function loadInvoiceDraft(): InvoiceSnapshot | null {
+  try {
+    const raw = localStorage.getItem(INVOICE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<InvoiceSnapshot>;
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      typeof parsed.fileName !== "string" ||
+      typeof parsed.supplier !== "string" ||
+      typeof parsed.buyer !== "string" ||
+      typeof parsed.invoiceNumber !== "string" ||
+      typeof parsed.invoiceDate !== "string" ||
+      typeof parsed.hasDiscount !== "boolean" ||
+      !Array.isArray(parsed.items) ||
+      parsed.items.length === 0
+    ) {
+      return null;
+    }
+
+    return {
+      fileName: parsed.fileName,
+      supplier: parsed.supplier,
+      buyer: parsed.buyer,
+      invoiceNumber: parsed.invoiceNumber,
+      invoiceDate: parsed.invoiceDate,
+      hasDiscount: parsed.hasDiscount,
+      items: parsed.items.map((item) => ({
+        productName: String(item.productName ?? ""),
+        qty: String(item.qty ?? ""),
+        measurementUnit: String(item.measurementUnit ?? ""),
+        price: String(item.price ?? ""),
+        discount: String(item.discount ?? ""),
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveInvoiceDraft(snapshot: InvoiceSnapshot): boolean {
+  return safeSetItem(INVOICE_DRAFT_KEY, JSON.stringify(snapshot));
+}
+
+export function clearInvoiceDraft(): void {
+  try {
+    localStorage.removeItem(INVOICE_DRAFT_KEY);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
 export function getLocalStorageUsage(): StorageUsageInfo {
   let usedBytes = 0;
   try {
@@ -181,9 +266,13 @@ export function getLocalStorageUsage(): StorageUsageInfo {
   };
 }
 
+export function isDirectoryPickerSupported(): boolean {
+  return typeof window.showDirectoryPicker === "function";
+}
+
 export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
   if (!window.showDirectoryPicker) {
-    throw new Error("File System Access API is not supported in this browser.");
+    throw new Error("UNSUPPORTED_DIRECTORY_PICKER");
   }
   const handle = await window.showDirectoryPicker();
   safeSetItem(SAVE_DIR_NAME_KEY, handle.name);
