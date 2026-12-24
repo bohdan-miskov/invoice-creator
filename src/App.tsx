@@ -1,16 +1,15 @@
 import { useState, type FormEvent } from "react";
+import { Toaster, toast } from "sonner";
 import {
   ConfirmModal,
   InvoiceForm,
   InvoiceLoader,
-  SaveStatus,
   StorageNotice,
 } from "./components";
 import {
   useConfirmModal,
   useInvoiceForm,
   useInvoiceStorage,
-  useToast,
 } from "./hooks";
 import type {
   LoadMode,
@@ -29,7 +28,6 @@ import {
 import styles from "./App.module.css";
 
 export function App() {
-  const { status, isOpen: isToastOpen, showToast, dismissToast } = useToast();
   const { modalState, isModalOpen, openModal, closeModal } = useConfirmModal();
   const {
     products,
@@ -109,7 +107,7 @@ export function App() {
       onConfirm: () => {
         resetForm();
         closeModal();
-        showToast("Форму очищено.");
+        toast.success("Форму очищено.");
       },
     });
   }
@@ -163,7 +161,7 @@ export function App() {
         const appliedNumber = applyLoadedInvoice(preview, mode);
         setPreviewResetKey((prev) => prev + 1);
         closeModal();
-        showToast(
+        toast.success(
           isEdit
             ? `Накладну № ${preview.data.invoiceNumber} завантажено для редагування.`
             : `Накладну № ${preview.data.invoiceNumber} продубльовано з новим номером № ${appliedNumber}.`
@@ -190,7 +188,9 @@ export function App() {
       onConfirm: () => {
         deleteHistoryRecord(record.id);
         closeModal();
-        showToast(`Накладну № ${record.data.invoiceNumber} видалено з історії.`);
+        toast.success(
+          `Накладну № ${record.data.invoiceNumber} видалено з історії.`
+        );
       },
     });
   }
@@ -211,7 +211,7 @@ export function App() {
       onConfirm: () => {
         const removedCount = clearOldSuggestions();
         closeModal();
-        showToast(`Видалено ${removedCount} старих підказок товарів.`);
+        toast.success(`Видалено ${removedCount} старих підказок товарів.`);
       },
     });
   }
@@ -231,16 +231,15 @@ export function App() {
       onConfirm: () => {
         const removedCount = clearAllSuggestions();
         closeModal();
-        showToast(`Видалено всі підказки товарів (${removedCount}).`);
+        toast.success(`Видалено всі підказки товарів (${removedCount}).`);
       },
     });
   }
 
   async function handleChooseDirectory(): Promise<void> {
     if (!isDirectoryPickerSupported()) {
-      showToast(
-        "Цей браузер не підтримує вибір папки збереження. Файл буде завантажено стандартно у папку «Завантаження».",
-        true
+      toast.warning(
+        "Цей браузер не підтримує вибір папки збереження. Файл буде завантажено стандартно у папку «Завантаження»."
       );
       return;
     }
@@ -248,13 +247,13 @@ export function App() {
     try {
       const handle = await pickSaveDirectory();
       setDirectoryHandle(handle);
-      showToast(`Обрано папку збереження: "${handle.name}".`);
+      toast.success(`Обрано папку збереження: "${handle.name}".`);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
       console.warn("Помилка вибору директорії:", err);
-      showToast("Не вдалося вибрати папку збереження.", true);
+      toast.error("Не вдалося вибрати папку збереження.");
     }
   }
 
@@ -280,7 +279,13 @@ export function App() {
         clearDraft();
       }
 
-      showToast(result.message, result.isError);
+      if (result.quotaExceeded) {
+        toast.warning(result.message);
+      } else if (result.isError) {
+        toast.error(result.message);
+      } else {
+        toast.success(result.message);
+      }
     } finally {
       setIsGenerating(false);
     }
@@ -325,11 +330,7 @@ export function App() {
         onSubmit={handleSubmit}
       />
 
-      <SaveStatus
-        status={status}
-        isOpen={isToastOpen}
-        onDismiss={dismissToast}
-      />
+      <Toaster position="top-right" richColors closeButton duration={5000} />
 
       <ConfirmModal
         isOpen={isModalOpen && modalState !== null}

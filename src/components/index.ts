@@ -10,5 +10,4 @@ export { InvoiceLoader } from "./InvoiceLoader";
 export { InvoiceSummary } from "./InvoiceSummary";
 export { Modal, type ModalSize } from "./Modal";
 export { ProductRow } from "./ProductRow";
-export { SaveStatus } from "./SaveStatus";
 export { StorageNotice } from "./StorageNotice";
