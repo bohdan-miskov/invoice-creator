@@ -1,23 +1,36 @@
 import type { FormEvent } from "react";
 import type {
   InvoiceFormData,
+  InvoiceTotals,
+  LoadMode,
   ProductItem,
   ProductItemField,
 } from "../types/invoice";
+import { InvoiceSummary } from "./InvoiceSummary";
 import { ProductRow } from "./ProductRow";
+
+export interface ActiveLoadedBanner {
+  mode: LoadMode;
+  invoiceNumber: string;
+}
 
 interface InvoiceFormProps {
   formData: InvoiceFormData;
   items: ProductItem[];
   products: string[];
+  totals: InvoiceTotals;
   chosenDirName: string;
+  activeBanner: ActiveLoadedBanner | null;
+  onDismissBanner: () => void;
   onFieldChange: <K extends keyof InvoiceFormData>(
     field: K,
     value: InvoiceFormData[K]
   ) => void;
   onItemChange: (id: number, field: ProductItemField, value: string) => void;
   onAddRow: () => void;
+  onDeleteRow: (item: ProductItem, index: number) => void;
   onDeleteLastRow: () => void;
+  onRequestClearForm: () => void;
   onChooseDirectory: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
@@ -26,16 +39,45 @@ export function InvoiceForm({
   formData,
   items,
   products,
+  totals,
   chosenDirName,
+  activeBanner,
+  onDismissBanner,
   onFieldChange,
   onItemChange,
   onAddRow,
+  onDeleteRow,
   onDeleteLastRow,
+  onRequestClearForm,
   onChooseDirectory,
   onSubmit,
 }: InvoiceFormProps) {
   return (
-    <form id="invoiceForm" onSubmit={onSubmit}>
+    <form id="invoiceForm" className="invoice-form-card" onSubmit={onSubmit}>
+      {activeBanner && (
+        <div
+          className={`mode-banner ${
+            activeBanner.mode === "edit"
+              ? "mode-banner--edit"
+              : "mode-banner--duplicate"
+          }`}
+        >
+          <span>
+            {activeBanner.mode === "edit"
+              ? `Режим редагування: завантажено накладну № ${activeBanner.invoiceNumber} (номер і дата збережені).`
+              : `Режим дублювання: скопійовано накладну № ${activeBanner.invoiceNumber} (підставлено новий номер і сьогоднішню дату).`}
+          </span>
+          <button
+            type="button"
+            className="btn-icon-close"
+            aria-label="Сховати підказку режиму"
+            onClick={onDismissBanner}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <label>
         Ім&apos;я файлу:
         <input
@@ -89,12 +131,14 @@ export function InvoiceForm({
       </label>
       <label>
         Директорія збереження:
-        <button type="button" id="chooseDirBtn" onClick={onChooseDirectory}>
-          Вибрати папку
-        </button>
-        <span id="chosenPathLabel">
-          {chosenDirName ? `✓ ${chosenDirName}` : "(не вибрано)"}
-        </span>
+        <div className="directory-picker-row">
+          <button type="button" id="chooseDirBtn" onClick={onChooseDirectory}>
+            Вибрати папку
+          </button>
+          <span id="chosenPathLabel">
+            {chosenDirName ? `✓ ${chosenDirName}` : "(не вибрано)"}
+          </span>
+        </div>
       </label>
       <label className="checkbox-wrapper">
         <input
@@ -106,14 +150,18 @@ export function InvoiceForm({
         />
         <span>Додати колонку знижки</span>
       </label>
+
       <h3>Товари</h3>
       <div id="items">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <ProductRow
             key={item.id}
+            index={index}
             item={item}
             hasDiscount={formData.hasDiscount}
+            canDelete={items.length > 1}
             onChange={onItemChange}
+            onRequestDelete={onDeleteRow}
           />
         ))}
       </div>
@@ -134,13 +182,30 @@ export function InvoiceForm({
           <button
             type="button"
             id="deleteLastRowBtn"
+            className="btn-secondary"
+            disabled={items.length <= 1}
             onClick={onDeleteLastRow}
           >
             Видалити останній товар
           </button>
         </li>
+        <li>
+          <button
+            type="button"
+            id="clearFormBtn"
+            className="btn-danger-outline"
+            onClick={onRequestClearForm}
+          >
+            Очистити форму
+          </button>
+        </li>
       </ul>
-      <button type="submit">Створити DOCX</button>
+
+      <InvoiceSummary totals={totals} hasDiscount={formData.hasDiscount} />
+
+      <button type="submit" className="btn-submit">
+        Створити DOCX
+      </button>
     </form>
   );
 }

@@ -5,12 +5,18 @@ interface SaveStatusProps {
 }
 
 export function SaveStatus({ status }: SaveStatusProps) {
+  if (!status?.message) {
+    return <div id="saveStatus" aria-live="polite" />;
+  }
+
   return (
     <div
       id="saveStatus"
-      style={{ color: status?.isError ? "red" : "green" }}
+      role="status"
+      aria-live="polite"
+      className={status.isError ? "save-status--error" : "save-status--success"}
     >
-      {status?.message ?? ""}
+      {status.message}
     </div>
   );
 }

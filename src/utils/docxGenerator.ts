@@ -5,11 +5,13 @@ import type {
   DocxTemplateData,
   GenerateDocxParams,
   GenerateDocxResult,
+  InvoiceSnapshot,
 } from "../types/invoice";
 import {
   loadProductsFromStorage,
   saveBlobToTarget,
   saveInvoiceNumber,
+  saveInvoiceToHistory,
   saveProductsToStorage,
 } from "./storage";
 import { sumToWordsUA } from "./sumToWordsUa";
@@ -64,14 +66,38 @@ export async function generateDocx({
     .reduce((acc, r) => acc + parseFloat(r.sumAll), 0)
     .toFixed(2);
 
-  const allProducts = [
-    ...new Set([
-      ...loadProductsFromStorage(),
-      ...rows.map((r) => r.productName),
-    ]),
-  ];
-  saveProductsToStorage(allProducts);
-  saveInvoiceNumber(trimmedInvoiceNumber);
+  // Keep existing order so oldest suggestions stay at the beginning for partial cleanup
+  const existingProducts = loadProductsFromStorage();
+  const existingSet = new Set(existingProducts);
+  const allProducts = [...existingProducts];
+  for (const row of rows) {
+    if (row.productName && !existingSet.has(row.productName)) {
+      existingSet.add(row.productName);
+      allProducts.push(row.productName);
+    }
+  }
+
+  const productsSaved = saveProductsToStorage(allProducts);
+  const numberSaved = saveInvoiceNumber(trimmedInvoiceNumber);
+
+  const snapshot: InvoiceSnapshot = {
+    fileName: trimmedFileName,
+    supplier: trimmedSupplier,
+    buyer: trimmedBuyer,
+    invoiceNumber: trimmedInvoiceNumber,
+    invoiceDate,
+    hasDiscount,
+    items: items.map((item) => ({
+      productName: item.productName.trim(),
+      qty: item.qty.trim(),
+      measurementUnit: item.measurementUnit.trim(),
+      price: item.price.trim(),
+      discount: item.discount.trim(),
+    })),
+  };
+
+  const historyResult = saveInvoiceToHistory(snapshot);
+  const quotaExceeded = !productsSaved || !numberSaved || !historyResult.saved;
 
   const templateFile = hasDiscount
     ? "extendedSaleTemplate.docx"
@@ -118,13 +144,24 @@ export async function generateDocx({
 
   try {
     const status = await saveBlobToTarget(blob, finalFileName, directoryHandle);
-    return { ...status, products: allProducts };
+    const quotaNote = quotaExceeded
+      ? " (Увага: сховище браузера переповнене — очистіть старі підказки товарів.)"
+      : "";
+    return {
+      message: `${status.message}${quotaNote}`,
+      isError: quotaExceeded,
+      products: productsSaved ? allProducts : existingProducts,
+      history: historyResult.history,
+      quotaExceeded,
+    };
   } catch (err) {
     console.error("Помилка при збереженні:", err);
     return {
       message: "❌ Помилка при збереженні файлу.",
       isError: true,
-      products: allProducts,
+      products: productsSaved ? allProducts : existingProducts,
+      history: historyResult.history,
+      quotaExceeded,
     };
   }
 }

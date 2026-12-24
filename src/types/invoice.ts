@@ -18,9 +18,62 @@ export interface ProductItem {
 
 export type ProductItemField = Exclude<keyof ProductItem, "id">;
 
+export interface SerializableProductItem {
+  productName: string;
+  qty: string;
+  measurementUnit: string;
+  price: string;
+  discount: string;
+}
+
+export interface InvoiceSnapshot extends InvoiceFormData {
+  items: SerializableProductItem[];
+}
+
+export interface SavedInvoiceRecord {
+  id: string;
+  savedAt: string;
+  totalSum: string;
+  itemCount: number;
+  data: InvoiceSnapshot;
+}
+
+export interface ParsedInvoicePreview {
+  sourceName: string;
+  totalSum: string;
+  itemCount: number;
+  data: InvoiceSnapshot;
+}
+
+export type LoadMode = "edit" | "duplicate";
+
 export interface SaveStatusState {
   message: string;
   isError: boolean;
+}
+
+export interface StorageUsageInfo {
+  usedBytes: number;
+  estimatedQuotaBytes: number;
+  usagePercent: number;
+  productsCount: number;
+  historyCount: number;
+  isNearLimit: boolean;
+  isCritical: boolean;
+}
+
+export interface RowTotals {
+  hasValues: boolean;
+  sumBeforeDiscount: number;
+  discountAmount: number;
+  sumFinal: number;
+}
+
+export interface InvoiceTotals {
+  validRowsCount: number;
+  totalBeforeDiscount: number;
+  totalDiscount: number;
+  totalFinal: number;
 }
 
 export interface DocxRowData {
@@ -54,4 +107,6 @@ export interface GenerateDocxParams extends InvoiceFormData {
 
 export interface GenerateDocxResult extends SaveStatusState {
   products: string[];
+  history: SavedInvoiceRecord[];
+  quotaExceeded: boolean;
 }

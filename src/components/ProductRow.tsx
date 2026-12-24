@@ -1,57 +1,108 @@
 import type { ProductItem, ProductItemField } from "../types/invoice";
+import { calculateRowTotals, formatMoney } from "../utils/calculations";
 
 interface ProductRowProps {
+  index: number;
   item: ProductItem;
   hasDiscount: boolean;
+  canDelete: boolean;
   onChange: (id: number, field: ProductItemField, value: string) => void;
+  onRequestDelete: (item: ProductItem, index: number) => void;
 }
 
-export function ProductRow({ item, hasDiscount, onChange }: ProductRowProps) {
+export function ProductRow({
+  index,
+  item,
+  hasDiscount,
+  canDelete,
+  onChange,
+  onRequestDelete,
+}: ProductRowProps) {
+  const totals = calculateRowTotals(item, hasDiscount);
+
   return (
     <div className="item-row">
-      <input
-        name="productName"
-        list="products"
-        placeholder="Назва товару"
-        value={item.productName}
-        onChange={(e) => onChange(item.id, "productName", e.target.value)}
-        required
-      />
-      <input
-        name="qty"
-        type="number"
-        step="1"
-        placeholder="Кількість"
-        value={item.qty}
-        onChange={(e) => onChange(item.id, "qty", e.target.value)}
-        required
-      />
-      <input
-        name="measurementUnit"
-        placeholder="Одиниця вимірювання"
-        value={item.measurementUnit}
-        onChange={(e) => onChange(item.id, "measurementUnit", e.target.value)}
-        required
-      />
-      <input
-        name="price"
-        type="number"
-        step="0.01"
-        placeholder="Ціна"
-        value={item.price}
-        onChange={(e) => onChange(item.id, "price", e.target.value)}
-        required
-      />
-      <input
-        name="discount"
-        type="number"
-        step="0.01"
-        placeholder="Знижка (%)"
-        className={hasDiscount ? "" : "hidden"}
-        value={item.discount}
-        onChange={(e) => onChange(item.id, "discount", e.target.value)}
-        required={hasDiscount}
-      />
+      <div className="item-row-header">
+        <span className="item-row-number">Позиція #{index + 1}</span>
+        <button
+          type="button"
+          className="btn-danger-icon item-row-delete"
+          disabled={!canDelete}
+          aria-label={`Видалити позицію #${index + 1}`}
+          title={
+            canDelete
+              ? "Видалити цю позицію"
+              : "У накладній має бути щонайменше одна позиція"
+          }
+          onClick={() => onRequestDelete(item, index)}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="item-row-fields">
+        <input
+          name="productName"
+          list="products"
+          placeholder="Назва товару"
+          value={item.productName}
+          onChange={(e) => onChange(item.id, "productName", e.target.value)}
+          required
+        />
+        <input
+          name="qty"
+          type="number"
+          step="1"
+          placeholder="Кількість"
+          value={item.qty}
+          onChange={(e) => onChange(item.id, "qty", e.target.value)}
+          required
+        />
+        <input
+          name="measurementUnit"
+          placeholder="Одиниця вимірювання"
+          value={item.measurementUnit}
+          onChange={(e) => onChange(item.id, "measurementUnit", e.target.value)}
+          required
+        />
+        <input
+          name="price"
+          type="number"
+          step="0.01"
+          placeholder="Ціна"
+          value={item.price}
+          onChange={(e) => onChange(item.id, "price", e.target.value)}
+          required
+        />
+        <input
+          name="discount"
+          type="number"
+          step="0.01"
+          placeholder="Знижка (%)"
+          className={hasDiscount ? "" : "hidden"}
+          value={item.discount}
+          onChange={(e) => onChange(item.id, "discount", e.target.value)}
+          required={hasDiscount}
+        />
+      </div>
+
+      {totals.hasValues && (
+        <div className="item-row-total">
+          {hasDiscount ? (
+            <>
+              <span>
+                Без знижки: {formatMoney(totals.sumBeforeDiscount)} грн
+              </span>
+              <span className="item-row-discount">
+                Знижка: -{formatMoney(totals.discountAmount)} грн
+              </span>
+              <strong>До сплати: {formatMoney(totals.sumFinal)} грн</strong>
+            </>
+          ) : (
+            <strong>Сума: {formatMoney(totals.sumFinal)} грн</strong>
+          )}
+        </div>
+      )}
     </div>
   );
 }
