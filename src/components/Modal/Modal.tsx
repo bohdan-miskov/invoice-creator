@@ -111,12 +111,14 @@ export function Modal({
 
     const prevOverflow = document.body.style.overflow;
     const prevPaddingRight = document.body.style.paddingRight;
-    const scrollbarWidth =
-      window.innerWidth - document.documentElement.clientWidth;
+    const computedPaddingRight =
+      parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
+    const widthBefore = document.documentElement.clientWidth;
 
     document.body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    const widthDelta = document.documentElement.clientWidth - widthBefore;
+    if (widthDelta > 0) {
+      document.body.style.paddingRight = `${computedPaddingRight + widthDelta}px`;
     }
 
     const focusTimer = window.setTimeout(() => {
