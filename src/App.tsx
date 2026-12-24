@@ -52,7 +52,6 @@ export function App() {
     handleAddRow,
     deleteItemById,
     resetForm,
-    clearDraft,
     applyLoadedInvoice,
   } = useInvoiceForm(refreshStorageUsage);
 
@@ -276,7 +275,7 @@ export function App() {
       );
 
       if (result.success) {
-        clearDraft();
+        resetForm();
       }
 
       if (result.quotaExceeded) {

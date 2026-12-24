@@ -185,12 +185,6 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
     onDraftSaved?.();
   }, [onDraftSaved]);
 
-  const clearDraft = useCallback(() => {
-    skipNextDraftSaveRef.current = true;
-    clearInvoiceDraft();
-    onDraftSaved?.();
-  }, [onDraftSaved]);
-
   const applyLoadedInvoice = useCallback(
     (preview: ParsedInvoicePreview, mode: LoadMode): string => {
       const nextInvoiceNumber =
@@ -241,7 +235,6 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
     handleAddRow,
     deleteItemById,
     resetForm,
-    clearDraft,
     applyLoadedInvoice,
   };
 }
