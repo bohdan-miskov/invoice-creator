@@ -1,13 +1,17 @@
 import { useRef, useState, type DragEvent } from "react";
+import clsx from "clsx";
+import { Copy, FileUp, History, Pencil, X } from "lucide-react";
 import type {
   LoadMode,
   ParsedInvoicePreview,
   SavedInvoiceRecord,
   StorageUsageInfo,
-} from "../types/invoice";
-import { formatBytes, formatMoney } from "../utils/calculations";
-import { parseDocxInvoice } from "../utils/docxParser";
-import { MAX_HISTORY_ITEMS } from "../utils/storage";
+} from "../../types/invoice";
+import { formatBytes, formatMoney } from "../../utils/calculations";
+import { parseDocxInvoice } from "../../utils/docxParser";
+import { MAX_HISTORY_ITEMS } from "../../utils/storage";
+import btn from "../../styles/buttons.module.css";
+import styles from "./InvoiceLoader.module.css";
 
 interface InvoiceLoaderProps {
   history: SavedInvoiceRecord[];
@@ -110,29 +114,24 @@ export function InvoiceLoader({
     };
   }
 
-  const meterClass = storageUsage.isCritical
-    ? "storage-meter-fill--critical"
-    : storageUsage.isNearLimit
-    ? "storage-meter-fill--warning"
-    : "";
-
   return (
-    <section className="loader-card" aria-label="Завантаження накладної">
-      <div className="loader-header">
-        <h2 className="loader-title">Завантажити існуючу накладну</h2>
+    <section className={styles.card} aria-label="Завантаження накладної">
+      <div className={styles.header}>
+        <h2 className={styles.title}>Завантажити існуючу накладну</h2>
         <button
           type="button"
-          className="btn-ghost history-toggle-btn"
+          className={clsx(btn.ghost, styles.historyToggle)}
           aria-expanded={isHistoryOpen}
           onClick={() => setIsHistoryOpen((prev) => !prev)}
         >
+          <History size={16} strokeWidth={2} />
           {isHistoryOpen ? "Сховати історію" : "Історія"} ({history.length}/
           {MAX_HISTORY_ITEMS})
         </button>
       </div>
 
       <div
-        className={`dropzone ${isDragging ? "dropzone--dragging" : ""}`}
+        className={clsx(styles.dropzone, isDragging && styles.dropzoneDragging)}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -148,20 +147,28 @@ export function InvoiceLoader({
             void handleFile(file);
           }}
         />
-        <div className="dropzone-text">
-          <strong>
-            {isParsing
-              ? "Читаємо файл..."
-              : "Перетягніть .docx накладну сюди або оберіть файл"}
-          </strong>
-          <span>
-            Підтримуються файли, створені цим генератором (звичайні та зі
-            знижкою)
-          </span>
+        <div className={styles.dropzoneLead}>
+          <FileUp
+            size={24}
+            strokeWidth={1.8}
+            className={styles.dropzoneIcon}
+            aria-hidden="true"
+          />
+          <div className={styles.dropzoneText}>
+            <strong>
+              {isParsing
+                ? "Читаємо файл..."
+                : "Перетягніть .docx накладну сюди або оберіть файл"}
+            </strong>
+            <span>
+              Підтримуються файли, створені цим генератором (звичайні та зі
+              знижкою)
+            </span>
+          </div>
         </div>
         <button
           type="button"
-          className="btn-secondary dropzone-btn"
+          className={clsx(btn.secondary, styles.dropzoneBtn)}
           disabled={isParsing}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -170,30 +177,30 @@ export function InvoiceLoader({
       </div>
 
       {parseError && (
-        <div className="loader-error" role="alert">
+        <div className={styles.error} role="alert">
           {parseError}
         </div>
       )}
 
       {parsedPreview && (
-        <div className="parsed-preview">
-          <div className="parsed-preview-header">
+        <div className={styles.preview}>
+          <div className={styles.previewHeader}>
             <div>
-              <span className="parsed-badge">Файл розпізнано</span>
-              <div className="parsed-file-name">{parsedPreview.sourceName}</div>
+              <span className={styles.parsedBadge}>Файл розпізнано</span>
+              <div className={styles.fileName}>{parsedPreview.sourceName}</div>
             </div>
             <button
               type="button"
-              className="btn-icon-close"
+              className={btn.iconClose}
               aria-label="Закрити попередній перегляд файлу"
               title="Закрити"
               onClick={() => setParsedPreview(null)}
             >
-              ×
+              <X size={16} strokeWidth={2} />
             </button>
           </div>
 
-          <div className="parsed-meta">
+          <div className={styles.meta}>
             <span>
               <strong>№:</strong> {parsedPreview.data.invoiceNumber || "—"}
             </span>
@@ -212,45 +219,47 @@ export function InvoiceLoader({
               {formatMoney(parseFloat(parsedPreview.totalSum))} грн
             </span>
             {parsedPreview.data.hasDiscount && (
-              <span className="discount-badge">Зі знижкою</span>
+              <span className={styles.discountBadge}>Зі знижкою</span>
             )}
           </div>
 
           {parsedPreview.data.hasDiscount && (
-            <p className="parsed-note">
+            <p className={styles.note}>
               Відсоток знижки відновлено зі суми знижки у файлі (можливе
               округлення ±0.01%). Для 100% точності використовуйте історію
               нижче.
             </p>
           )}
 
-          <div className="load-actions-grid">
-            <div className="load-action-box">
+          <div className={styles.actionsGrid}>
+            <div className={styles.actionBox}>
               <button
                 type="button"
-                className="btn-primary"
+                className={btn.primary}
                 onClick={() =>
                   onRequestLoad(parsedPreview, "edit", "з файлу .docx")
                 }
               >
+                <Pencil size={15} strokeWidth={2} />
                 Редагувати
               </button>
-              <span className="load-action-hint">
+              <span className={styles.actionHint}>
                 Залишає оригінальний № накладної, дату та назву файлу — зручно,
                 щоб виправити помилку або додати товар.
               </span>
             </div>
-            <div className="load-action-box">
+            <div className={styles.actionBox}>
               <button
                 type="button"
-                className="btn-secondary"
+                className={btn.secondary}
                 onClick={() =>
                   onRequestLoad(parsedPreview, "duplicate", "з файлу .docx")
                 }
               >
+                <Copy size={15} strokeWidth={2} />
                 Дублювати
               </button>
-              <span className="load-action-hint">
+              <span className={styles.actionHint}>
                 Копіює товари та реквізити, але підставляє наступний № накладної
                 й сьогоднішню дату — для нової схожої накладної.
               </span>
@@ -260,8 +269,8 @@ export function InvoiceLoader({
       )}
 
       {isHistoryOpen && (
-        <div className="history-panel">
-          <div className="history-legend">
+        <div className={styles.historyPanel}>
+          <div className={styles.historyLegend}>
             <span>
               <strong>Редагувати</strong> — залишає № і дату накладної.
             </span>
@@ -272,56 +281,59 @@ export function InvoiceLoader({
           </div>
 
           {history.length === 0 ? (
-            <p className="history-empty">
+            <p className={styles.historyEmpty}>
               Історія поки порожня. Вона автоматично зберігатиме останні{" "}
               {MAX_HISTORY_ITEMS} створених накладних із точними значеннями
               (включно зі знижками).
             </p>
           ) : (
-            <ul className="history-list">
+            <ul className={styles.historyList}>
               {history.map((record) => {
                 const preview = recordToPreview(record);
                 return (
-                  <li key={record.id} className="history-item">
-                    <div className="history-item-info">
-                      <div className="history-item-title">
+                  <li key={record.id} className={styles.historyItem}>
+                    <div className={styles.historyItemInfo}>
+                      <div className={styles.historyItemTitle}>
                         <strong>№ {record.data.invoiceNumber}</strong>
-                        <span className="history-dot">•</span>
+                        <span className={styles.historyDot}>•</span>
                         <span>
                           {formatShortInvoiceDate(record.data.invoiceDate)}
                         </span>
-                        <span className="history-dot">•</span>
+                        <span className={styles.historyDot}>•</span>
                         <span>{record.data.buyer}</span>
                         {record.data.hasDiscount && (
-                          <span className="discount-badge">Зі знижкою</span>
+                          <span className={styles.discountBadge}>
+                            Зі знижкою
+                          </span>
                         )}
                       </div>
-                      <div className="history-item-meta">
+                      <div className={styles.historyItemMeta}>
                         <span>{record.data.fileName}</span>
                         <span>{record.itemCount} поз.</span>
                         <span>
                           {formatMoney(parseFloat(record.totalSum))} грн
                         </span>
-                        <span className="history-saved-at">
+                        <span className={styles.historySavedAt}>
                           Збережено: {formatSavedDate(record.savedAt)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="history-item-actions">
+                    <div className={styles.historyItemActions}>
                       <button
                         type="button"
-                        className="btn-primary btn-sm"
+                        className={clsx(btn.primary, btn.sm)}
                         title="Завантажити з оригінальним № і датою, щоб виправити цю накладну"
                         onClick={() =>
                           onRequestLoad(preview, "edit", "з історії браузера")
                         }
                       >
+                        <Pencil size={14} strokeWidth={2} />
                         Редагувати
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary btn-sm"
+                        className={clsx(btn.secondary, btn.sm)}
                         title="Скопіювати товари і реквізити з новим № та сьогоднішньою датою"
                         onClick={() =>
                           onRequestLoad(
@@ -331,16 +343,17 @@ export function InvoiceLoader({
                           )
                         }
                       >
+                        <Copy size={14} strokeWidth={2} />
                         Дублювати
                       </button>
                       <button
                         type="button"
-                        className="btn-danger-icon"
+                        className={btn.iconDanger}
                         aria-label={`Видалити накладну № ${record.data.invoiceNumber} з історії`}
                         title="Видалити з історії"
                         onClick={() => onRequestDeleteHistory(record)}
                       >
-                        ×
+                        <X size={16} strokeWidth={2} />
                       </button>
                     </div>
                   </li>
@@ -349,8 +362,8 @@ export function InvoiceLoader({
             </ul>
           )}
 
-          <div className="storage-panel">
-            <div className="storage-panel-header">
+          <div className={styles.storagePanel}>
+            <div className={styles.storageHeader}>
               <span>
                 Сховище браузера: {formatBytes(storageUsage.usedBytes)} / ~
                 {formatBytes(storageUsage.estimatedQuotaBytes)} (
@@ -358,24 +371,29 @@ export function InvoiceLoader({
               </span>
               <span>Підказок товарів: {storageUsage.productsCount}</span>
             </div>
-            <div className="storage-meter" aria-hidden="true">
+            <div className={styles.storageMeter} aria-hidden="true">
               <div
-                className={`storage-meter-fill ${meterClass}`}
+                className={clsx(
+                  styles.storageMeterFill,
+                  storageUsage.isCritical
+                    ? styles.storageMeterCritical
+                    : storageUsage.isNearLimit && styles.storageMeterWarning
+                )}
                 style={{ width: `${Math.max(storageUsage.usagePercent, 1)}%` }}
               />
             </div>
             {storageUsage.productsCount > 0 && (
-              <div className="storage-panel-actions">
+              <div className={styles.storageActions}>
                 <button
                   type="button"
-                  className="btn-danger-outline btn-sm"
+                  className={clsx(btn.dangerOutline, btn.sm)}
                   onClick={onRequestClearOldSuggestions}
                 >
                   Очистити старі підказки (50%)
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost-danger btn-sm"
+                  className={clsx(btn.ghostDanger, btn.sm)}
                   onClick={onRequestClearAllSuggestions}
                 >
                   Очистити всі підказки

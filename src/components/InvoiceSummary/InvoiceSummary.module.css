@@ -1,0 +1,40 @@
+.summary {
+  background-color: var(--color-primary-soft);
+  border: 1px solid #c3d5ec;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.94rem;
+}
+
+.discount {
+  color: var(--color-success);
+}
+
+.total {
+  border-top: 1px solid var(--color-primary-border);
+  margin-top: 4px;
+  padding-top: 8px;
+  font-size: 1.08rem;
+}
+
+.words {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}

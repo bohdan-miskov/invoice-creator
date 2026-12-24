@@ -6,14 +6,16 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { ConfirmModal, type ConfirmModalVariant } from "./components/ConfirmModal";
 import {
+  ConfirmModal,
   InvoiceForm,
+  InvoiceLoader,
+  SaveStatus,
+  StorageNotice,
   type ActiveLoadedBanner,
-} from "./components/InvoiceForm";
-import { InvoiceLoader } from "./components/InvoiceLoader";
-import { SaveStatus } from "./components/SaveStatus";
-import { StorageNotice } from "./components/StorageNotice";
+  type ConfirmModalVariant,
+} from "./components";
+import styles from "./App.module.css";
 import type {
   InvoiceFormData,
   LoadMode,
@@ -283,7 +285,7 @@ export function App() {
             Поточні дані у формі буде <strong>замінено</strong> даними{" "}
             {sourceLabel}:
           </p>
-          <ul className="modal-details-list">
+          <ul className={styles.modalDetailsList}>
             <li>
               <strong>Файл:</strong> {preview.data.fileName}
             </li>
@@ -408,8 +410,8 @@ export function App() {
   }
 
   return (
-    <main className="app-container">
-      <h1>Створення видаткової накладної</h1>
+    <main className={styles.container}>
+      <h1 className={styles.title}>Створення видаткової накладної</h1>
 
       <StorageNotice
         usage={storageUsage}

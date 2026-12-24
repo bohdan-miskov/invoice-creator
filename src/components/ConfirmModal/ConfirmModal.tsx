@@ -1,4 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import clsx from "clsx";
+import { AlertTriangle, Info } from "lucide-react";
+import btn from "../../styles/buttons.module.css";
+import styles from "./ConfirmModal.module.css";
 
 export type ConfirmModalVariant = "default" | "danger";
 
@@ -56,7 +60,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className={`modal-backdrop ${isDanger ? "modal-backdrop--danger" : ""}`}
+      className={styles.backdrop}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           onCancel();
@@ -64,35 +68,42 @@ export function ConfirmModal({
       }}
     >
       <div
-        className={`modal-dialog ${isDanger ? "modal-dialog--danger" : "modal-dialog--default"}`}
+        className={clsx(
+          styles.dialog,
+          isDanger ? styles.dialogDanger : styles.dialogDefault
+        )}
         role={isDanger ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-labelledby="confirm-modal-title"
         aria-describedby="confirm-modal-desc"
       >
-        <div className="modal-header">
-          <span className="modal-icon" aria-hidden="true">
-            {isDanger ? "!" : "i"}
-          </span>
-          <div className="modal-header-text">
-            {isDanger && (
-              <span className="modal-badge-danger">Увага: критична дія</span>
+        <div className={styles.header}>
+          <span className={styles.icon} aria-hidden="true">
+            {isDanger ? (
+              <AlertTriangle size={18} strokeWidth={2} />
+            ) : (
+              <Info size={18} strokeWidth={2} />
             )}
-            <h2 id="confirm-modal-title" className="modal-title">
+          </span>
+          <div className={styles.headerText}>
+            {isDanger && (
+              <span className={styles.badgeDanger}>Критична дія</span>
+            )}
+            <h2 id="confirm-modal-title" className={styles.title}>
               {title}
             </h2>
           </div>
         </div>
 
-        <div id="confirm-modal-desc" className="modal-body">
+        <div id="confirm-modal-desc" className={styles.body}>
           {description}
         </div>
 
-        <div className="modal-actions">
+        <div className={styles.actions}>
           <button
             ref={cancelBtnRef}
             type="button"
-            className="btn-secondary"
+            className={btn.secondary}
             onClick={onCancel}
           >
             {cancelLabel}
@@ -100,7 +111,7 @@ export function ConfirmModal({
           <button
             ref={confirmBtnRef}
             type="button"
-            className={isDanger ? "btn-danger" : "btn-primary"}
+            className={isDanger ? btn.danger : btn.primary}
             onClick={onConfirm}
           >
             {confirmLabel}

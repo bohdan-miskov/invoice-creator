@@ -1,13 +1,25 @@
 import type { FormEvent } from "react";
+import clsx from "clsx";
+import {
+  Check,
+  FileDown,
+  FolderOpen,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
 import type {
   InvoiceFormData,
   InvoiceTotals,
   LoadMode,
   ProductItem,
   ProductItemField,
-} from "../types/invoice";
-import { InvoiceSummary } from "./InvoiceSummary";
-import { ProductRow } from "./ProductRow";
+} from "../../types/invoice";
+import { InvoiceSummary } from "../InvoiceSummary";
+import { ProductRow } from "../ProductRow";
+import btn from "../../styles/buttons.module.css";
+import styles from "./InvoiceForm.module.css";
 
 export interface ActiveLoadedBanner {
   mode: LoadMode;
@@ -53,14 +65,15 @@ export function InvoiceForm({
   onSubmit,
 }: InvoiceFormProps) {
   return (
-    <form id="invoiceForm" className="invoice-form-card" onSubmit={onSubmit}>
+    <form id="invoiceForm" className={styles.form} onSubmit={onSubmit}>
       {activeBanner && (
         <div
-          className={`mode-banner ${
+          className={clsx(
+            styles.modeBanner,
             activeBanner.mode === "edit"
-              ? "mode-banner--edit"
-              : "mode-banner--duplicate"
-          }`}
+              ? styles.modeBannerEdit
+              : styles.modeBannerDuplicate
+          )}
         >
           <span>
             {activeBanner.mode === "edit"
@@ -69,16 +82,16 @@ export function InvoiceForm({
           </span>
           <button
             type="button"
-            className="btn-icon-close"
+            className={btn.iconClose}
             aria-label="Сховати підказку режиму"
             onClick={onDismissBanner}
           >
-            ×
+            <X size={16} strokeWidth={2} />
           </button>
         </div>
       )}
 
-      <label>
+      <label className={styles.field}>
         Ім&apos;я файлу:
         <input
           name="fileName"
@@ -88,7 +101,7 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label>
+      <label className={styles.field}>
         Постачальник:
         <input
           name="supplier"
@@ -98,7 +111,7 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label>
+      <label className={styles.field}>
         Покупець:
         <input
           name="buyer"
@@ -108,7 +121,7 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label>
+      <label className={styles.field}>
         № накладної:
         <input
           name="invoiceNumber"
@@ -118,7 +131,7 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label>
+      <label className={styles.field}>
         Дата:
         <input
           name="invoiceDate"
@@ -129,18 +142,31 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label>
+      <label className={styles.field}>
         Директорія збереження:
-        <div className="directory-picker-row">
-          <button type="button" id="chooseDirBtn" onClick={onChooseDirectory}>
+        <div className={styles.directoryPickerRow}>
+          <button
+            type="button"
+            id="chooseDirBtn"
+            className={btn.primary}
+            onClick={onChooseDirectory}
+          >
+            <FolderOpen size={17} strokeWidth={2} />
             Вибрати папку
           </button>
-          <span id="chosenPathLabel">
-            {chosenDirName ? `✓ ${chosenDirName}` : "(не вибрано)"}
+          <span id="chosenPathLabel" className={styles.chosenPath}>
+            {chosenDirName ? (
+              <>
+                <Check size={16} strokeWidth={2.4} />
+                {chosenDirName}
+              </>
+            ) : (
+              "(не вибрано)"
+            )}
           </span>
         </div>
       </label>
-      <label className="checkbox-wrapper">
+      <label className={styles.checkboxWrapper}>
         <input
           type="checkbox"
           id="hasDiscountCheckbox"
@@ -151,8 +177,8 @@ export function InvoiceForm({
         <span>Додати колонку знижки</span>
       </label>
 
-      <h3>Товари</h3>
-      <div id="items">
+      <h3 className={styles.sectionTitle}>Товари</h3>
+      <div id="items" className={styles.itemsList}>
         {items.map((item, index) => (
           <ProductRow
             key={item.id}
@@ -172,9 +198,15 @@ export function InvoiceForm({
         ))}
       </datalist>
 
-      <ul className="operation-btn-list">
+      <ul className={styles.operationBtnList}>
         <li>
-          <button type="button" id="addRowBtn" onClick={onAddRow}>
+          <button
+            type="button"
+            id="addRowBtn"
+            className={btn.primary}
+            onClick={onAddRow}
+          >
+            <Plus size={17} strokeWidth={2.2} />
             Додати товар
           </button>
         </li>
@@ -182,10 +214,11 @@ export function InvoiceForm({
           <button
             type="button"
             id="deleteLastRowBtn"
-            className="btn-secondary"
+            className={btn.secondary}
             disabled={items.length <= 1}
             onClick={onDeleteLastRow}
           >
+            <Trash2 size={16} strokeWidth={2} />
             Видалити останній товар
           </button>
         </li>
@@ -193,9 +226,10 @@ export function InvoiceForm({
           <button
             type="button"
             id="clearFormBtn"
-            className="btn-danger-outline"
+            className={btn.dangerOutline}
             onClick={onRequestClearForm}
           >
+            <RotateCcw size={16} strokeWidth={2} />
             Очистити форму
           </button>
         </li>
@@ -203,7 +237,8 @@ export function InvoiceForm({
 
       <InvoiceSummary totals={totals} hasDiscount={formData.hasDiscount} />
 
-      <button type="submit" className="btn-submit">
+      <button type="submit" className={clsx(btn.primary, styles.submitBtn)}>
+        <FileDown size={18} strokeWidth={2} />
         Створити DOCX
       </button>
     </form>

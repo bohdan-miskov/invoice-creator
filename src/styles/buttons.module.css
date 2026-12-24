@@ -1,0 +1,104 @@
+.primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+
+.secondary {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: #eef2f6;
+  border-color: var(--color-border-hover);
+}
+
+.ghost {
+  background-color: transparent;
+  color: var(--color-primary);
+  border-color: rgba(0, 74, 154, 0.24);
+}
+
+.ghost:hover:not(:disabled) {
+  background-color: var(--color-primary-soft);
+}
+
+.danger {
+  background-color: var(--color-danger);
+  color: #ffffff;
+}
+
+.danger:hover:not(:disabled) {
+  background-color: var(--color-danger-hover);
+}
+
+.danger:focus-visible {
+  box-shadow: 0 0 0 3px rgba(180, 67, 67, 0.24);
+}
+
+.dangerOutline {
+  background-color: var(--color-surface);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.dangerOutline:hover:not(:disabled) {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger);
+}
+
+.ghostDanger {
+  background-color: transparent;
+  color: var(--color-danger);
+  border-color: transparent;
+}
+
+.ghostDanger:hover:not(:disabled) {
+  background-color: var(--color-danger-soft);
+}
+
+.sm {
+  font-size: 0.86rem;
+  padding: 6px 10px;
+}
+
+.iconClose {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.iconClose:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.08);
+  color: var(--color-text);
+}
+
+.iconDanger {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.iconDanger:hover:not(:disabled) {
+  color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.iconDanger:focus-visible {
+  box-shadow: 0 0 0 3px rgba(180, 67, 67, 0.24);
+}

@@ -1,5 +1,9 @@
-import type { ProductItem, ProductItemField } from "../types/invoice";
-import { calculateRowTotals, formatMoney } from "../utils/calculations";
+import clsx from "clsx";
+import { X } from "lucide-react";
+import type { ProductItem, ProductItemField } from "../../types/invoice";
+import { calculateRowTotals, formatMoney } from "../../utils/calculations";
+import btn from "../../styles/buttons.module.css";
+import styles from "./ProductRow.module.css";
 
 interface ProductRowProps {
   index: number;
@@ -21,12 +25,12 @@ export function ProductRow({
   const totals = calculateRowTotals(item, hasDiscount);
 
   return (
-    <div className="item-row">
-      <div className="item-row-header">
-        <span className="item-row-number">Позиція #{index + 1}</span>
+    <div className={styles.row}>
+      <div className={styles.header}>
+        <span className={styles.number}>Позиція #{index + 1}</span>
         <button
           type="button"
-          className="btn-danger-icon item-row-delete"
+          className={btn.iconDanger}
           disabled={!canDelete}
           aria-label={`Видалити позицію #${index + 1}`}
           title={
@@ -36,11 +40,11 @@ export function ProductRow({
           }
           onClick={() => onRequestDelete(item, index)}
         >
-          ×
+          <X size={16} strokeWidth={2} />
         </button>
       </div>
 
-      <div className="item-row-fields">
+      <div className={styles.fields}>
         <input
           name="productName"
           list="products"
@@ -79,7 +83,7 @@ export function ProductRow({
           type="number"
           step="0.01"
           placeholder="Знижка (%)"
-          className={hasDiscount ? "" : "hidden"}
+          className={clsx(!hasDiscount && styles.hiddenInput)}
           value={item.discount}
           onChange={(e) => onChange(item.id, "discount", e.target.value)}
           required={hasDiscount}
@@ -87,13 +91,13 @@ export function ProductRow({
       </div>
 
       {totals.hasValues && (
-        <div className="item-row-total">
+        <div className={styles.total}>
           {hasDiscount ? (
             <>
               <span>
                 Без знижки: {formatMoney(totals.sumBeforeDiscount)} грн
               </span>
-              <span className="item-row-discount">
+              <span className={styles.discount}>
                 Знижка: -{formatMoney(totals.discountAmount)} грн
               </span>
               <strong>До сплати: {formatMoney(totals.sumFinal)} грн</strong>
