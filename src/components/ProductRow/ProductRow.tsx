@@ -117,7 +117,7 @@ export function ProductRow({
           name="qty"
           type="number"
           step="any"
-          min="0.01"
+          min="0.001"
           placeholder="Кількість"
           value={item.qty}
           onChange={(e) => onChange(item.id, "qty", e.target.value)}
@@ -150,6 +150,7 @@ export function ProductRow({
           className={clsx(!hasDiscount && styles.hiddenInput)}
           value={item.discount}
           onChange={(e) => onChange(item.id, "discount", e.target.value)}
+          disabled={!hasDiscount}
           required={hasDiscount}
         />
       </div>

@@ -15,11 +15,6 @@ export function isItemEmpty(item: ProductItem | SerializableProductItem): boolea
   );
 }
 
-export function clampDiscountPercent(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(100, Math.max(0, value));
-}
-
 export function calculateRowTotals(
   item: ProductItem | SerializableProductItem,
   hasDiscount: boolean
@@ -27,7 +22,7 @@ export function calculateRowTotals(
   const qty = parseFloat(item.qty);
   const price = parseFloat(item.price);
 
-  if (!Number.isFinite(qty) || !Number.isFinite(price) || qty < 0 || price < 0) {
+  if (!Number.isFinite(qty) || !Number.isFinite(price) || qty <= 0 || price < 0) {
     return {
       hasValues: false,
       sumBeforeDiscount: 0,
@@ -42,8 +37,7 @@ export function calculateRowTotals(
   if (hasDiscount) {
     const rawPercent = parseFloat(item.discount);
     if (Number.isFinite(rawPercent)) {
-      const discountPercent = clampDiscountPercent(rawPercent);
-      discountAmount = +((sumBeforeDiscount * discountPercent) / 100).toFixed(2);
+      discountAmount = +((sumBeforeDiscount * rawPercent) / 100).toFixed(2);
     }
   }
 

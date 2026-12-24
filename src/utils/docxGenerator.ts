@@ -11,6 +11,16 @@ import { calculateRowTotals } from "./calculations";
 import { parseLocalDate } from "./date";
 import { sumToWordsUA } from "./sumToWordsUa";
 
+export function sanitizeFileName(name: string): string {
+  const sanitized = name
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\\/:*?"<>|\x00-\x1f]+/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/[. ]+$/g, "")
+    .trim();
+  return sanitized || "invoice";
+}
+
 export async function buildInvoiceDocx({
   fileName,
   supplier,
@@ -42,19 +52,6 @@ export async function buildInvoiceDocx({
     }
     if (!Number.isFinite(price) || price < 0) {
       throw new Error(`Позиція #${index + 1}: ціна не може бути від'ємною.`);
-    }
-
-    if (hasDiscount) {
-      const rawDiscountPercent = parseFloat(item.discount);
-      if (
-        !Number.isFinite(rawDiscountPercent) ||
-        rawDiscountPercent < 0 ||
-        rawDiscountPercent > 100
-      ) {
-        throw new Error(
-          `Позиція #${index + 1}: знижка має бути в межах від 0% до 100%.`
-        );
-      }
     }
 
     // Reuse shared calculation logic so DOCX matches UI preview exactly
@@ -129,7 +126,9 @@ export async function buildInvoiceDocx({
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   });
 
-  const finalFileName = `${trimmedFileName}_${invoiceDate}_${trimmedInvoiceNumber}.docx`;
+  const finalFileName = `${sanitizeFileName(
+    `${trimmedFileName}_${invoiceDate}_${trimmedInvoiceNumber}`
+  )}.docx`;
 
   const snapshot: InvoiceSnapshot = {
     fileName: trimmedFileName,

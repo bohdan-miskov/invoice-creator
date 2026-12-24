@@ -216,13 +216,55 @@ export function clearAllProductSuggestions(): {
   return { products: [], removedCount: current.length };
 }
 
+function isValidSnapshotItem(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.productName === "string" &&
+    typeof item.qty === "string" &&
+    typeof item.measurementUnit === "string" &&
+    typeof item.price === "string" &&
+    typeof item.discount === "string"
+  );
+}
+
+function isValidSavedInvoiceRecord(value: unknown): value is SavedInvoiceRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const rec = value as Record<string, unknown>;
+  if (
+    typeof rec.id !== "string" ||
+    typeof rec.savedAt !== "string" ||
+    typeof rec.totalSum !== "string" ||
+    typeof rec.itemCount !== "number" ||
+    !Number.isFinite(rec.itemCount) ||
+    typeof rec.data !== "object" ||
+    rec.data === null
+  ) {
+    return false;
+  }
+
+  const data = rec.data as Record<string, unknown>;
+  return (
+    typeof data.fileName === "string" &&
+    typeof data.supplier === "string" &&
+    typeof data.buyer === "string" &&
+    typeof data.invoiceNumber === "string" &&
+    typeof data.invoiceDate === "string" &&
+    typeof data.hasDiscount === "boolean" &&
+    Array.isArray(data.items) &&
+    data.items.every(isValidSnapshotItem)
+  );
+}
+
 export function loadInvoiceHistory(): SavedInvoiceRecord[] {
   try {
     const data = localStorage.getItem(INVOICE_HISTORY_KEY);
     if (!data) return [];
     const parsed: unknown = JSON.parse(data);
     if (!Array.isArray(parsed)) return [];
-    return parsed.slice(0, MAX_HISTORY_ITEMS) as SavedInvoiceRecord[];
+    return parsed
+      .filter(isValidSavedInvoiceRecord)
+      .slice(0, MAX_HISTORY_ITEMS);
   } catch {
     return [];
   }
