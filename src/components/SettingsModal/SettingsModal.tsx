@@ -2,13 +2,13 @@ import { useId, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { RotateCcw, Settings } from "lucide-react";
 import type { AppSettings } from "../../types/invoice";
+import { DEFAULT_APP_SETTINGS } from "../../utils/storage";
 import {
   applyUiScale,
-  DEFAULT_APP_SETTINGS,
   MAX_UI_SCALE,
   MIN_UI_SCALE,
   UI_SCALE_PRESETS,
-} from "../../utils/storage";
+} from "../../utils/uiScale";
 import { Button } from "../Button/Button";
 import { Modal } from "../Modal/Modal";
 import styles from "./SettingsModal.module.css";

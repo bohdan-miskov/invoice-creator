@@ -100,10 +100,20 @@ export interface DocxTemplateData {
   totalS?: string;
 }
 
-export interface GenerateDocxParams extends InvoiceFormData {
+export interface BuildInvoiceDocxParams extends InvoiceFormData {
   items: ProductItem[];
-  directoryHandle: FileSystemDirectoryHandle | null;
-  isEditMode?: boolean;
+}
+
+export interface BuiltInvoiceDocx {
+  blob: Blob;
+  finalFileName: string;
+  snapshot: InvoiceSnapshot;
+}
+
+export interface PersistInvoiceResult {
+  products: string[];
+  history: SavedInvoiceRecord[];
+  quotaExceeded: boolean;
 }
 
 export interface AppSettings {
@@ -112,11 +122,4 @@ export interface AppSettings {
   defaultSupplier: string;
   defaultBuyer: string;
   uiScale: number;
-}
-
-export interface GenerateDocxResult extends SaveStatusState {
-  success: boolean;
-  products: string[];
-  history: SavedInvoiceRecord[];
-  quotaExceeded: boolean;
 }

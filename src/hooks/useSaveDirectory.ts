@@ -6,7 +6,7 @@ import {
   requestDirectoryPermission,
   saveDirectoryHandle,
 } from "../utils/directoryStore";
-import { isDirectoryPickerSupported, pickSaveDirectory } from "../utils/storage";
+import { isDirectoryPickerSupported, pickSaveDirectory } from "../utils/fileSystem";
 
 export interface WriteAccessResult {
   handle: FileSystemDirectoryHandle | null;

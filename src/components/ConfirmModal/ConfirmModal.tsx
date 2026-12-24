@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { AlertTriangle, Info } from "lucide-react";
 import { Button } from "../Button/Button";
 import { Modal } from "../Modal/Modal";
@@ -28,10 +28,6 @@ export function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   const titleId = useId();
-  const descId = useId();
-  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
-  const confirmBtnRef = useRef<HTMLButtonElement | null>(null);
-
   const isDanger = variant === "danger";
 
   return (
@@ -39,10 +35,7 @@ export function ConfirmModal({
       isOpen={isOpen}
       onClose={onCancel}
       size="md"
-      // role={isDanger ? "alertdialog" : "dialog"}
       labelledBy={titleId}
-      // describedBy={descId}
-      // initialFocusRef={isDanger ? cancelBtnRef : confirmBtnRef}
       className={isDanger ? styles.dialogDanger : styles.dialogDefault}
     >
       <div className={styles.header}>
@@ -61,19 +54,13 @@ export function ConfirmModal({
         </div>
       </div>
 
-      <div id={descId} className={styles.body}>
-        {description}
-      </div>
+      <div className={styles.body}>{description}</div>
 
       <div className={styles.actions}>
-        <Button ref={cancelBtnRef} variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button
-          ref={confirmBtnRef}
-          variant={isDanger ? "danger" : "primary"}
-          onClick={onConfirm}
-        >
+        <Button variant={isDanger ? "danger" : "primary"} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

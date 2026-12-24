@@ -4,7 +4,8 @@ import type {
   SerializableProductItem,
 } from "../types/invoice";
 import { calculateInvoiceTotals } from "./calculations";
-import { getTodayDateString } from "./storage";
+import { getTodayDateString } from "./date";
+import { loadAppSettings } from "./storage";
 
 const UA_MONTHS: Record<string, string> = {
   січня: "01",
@@ -98,14 +99,15 @@ function parseNumberString(raw: string): string {
 function extractBaseFileName(
   fileName: string,
   invoiceDate: string,
-  invoiceNumber: string
+  invoiceNumber: string,
+  fallbackName: string
 ): string {
   const withoutExt = fileName.replace(/\.docx$/i, "").trim();
-  if (!withoutExt) return "Накладна";
+  if (!withoutExt) return fallbackName;
 
   const exactSuffix = `_${invoiceDate}_${invoiceNumber}`;
   if (invoiceNumber && withoutExt.endsWith(exactSuffix)) {
-    return withoutExt.slice(0, -exactSuffix.length) || "Накладна";
+    return withoutExt.slice(0, -exactSuffix.length) || fallbackName;
   }
 
   const genericMatch = withoutExt.match(/^(.*)_\d{4}-\d{2}-\d{2}_[^_]+$/);
@@ -239,10 +241,12 @@ export function parseDocxXml(
     );
   }
 
+  const settings = loadAppSettings();
   const baseFileName = extractBaseFileName(
     sourceFileName,
     invoiceDate,
-    invoiceNumber
+    invoiceNumber,
+    settings.defaultFileName
   );
 
   const totals = calculateInvoiceTotals(items, hasDiscount);
@@ -253,8 +257,8 @@ export function parseDocxXml(
     totalSum: totals.totalFinal.toFixed(2),
     data: {
       fileName: baseFileName,
-      supplier: supplier || "Моно Електро",
-      buyer: buyer || "Фізична особа",
+      supplier: supplier || settings.defaultSupplier,
+      buyer: buyer || settings.defaultBuyer,
       invoiceNumber,
       invoiceDate,
       hasDiscount,

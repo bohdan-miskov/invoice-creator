@@ -31,6 +31,7 @@ export interface ActiveLoadedBanner {
 
 interface InvoiceFormProps {
   formData: InvoiceFormData;
+  defaultFileName: string;
   items: ProductItem[];
   products: string[];
   totals: InvoiceTotals;
@@ -60,6 +61,7 @@ interface InvoiceFormProps {
 
 export function InvoiceForm({
   formData,
+  defaultFileName,
   items,
   products,
   totals,
@@ -123,7 +125,7 @@ export function InvoiceForm({
         <span className={styles.fieldHint}>
           Сформується:{" "}
           <code>
-            {formData.fileName.trim() || "Накладна"}_
+            {formData.fileName.trim() || defaultFileName}_
             {formData.invoiceDate || "YYYY-MM-DD"}_
             {formData.invoiceNumber.trim() || "№"}.docx
           </code>

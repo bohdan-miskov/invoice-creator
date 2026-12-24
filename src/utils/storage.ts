@@ -1,22 +1,18 @@
-import { saveAs } from "file-saver";
 import type {
   AppSettings,
   InvoiceSnapshot,
+  PersistInvoiceResult,
   SavedInvoiceRecord,
-  SaveStatusState,
   StorageUsageInfo,
 } from "../types/invoice";
 import { calculateInvoiceTotals } from "./calculations";
+import { MAX_UI_SCALE, MIN_UI_SCALE } from "./uiScale";
 
 const LAST_INVOICE_NUMBER_KEY = "lastInvoiceNumber";
 const PRODUCTS_KEY = "products";
 const INVOICE_HISTORY_KEY = "invoiceHistory";
 const INVOICE_DRAFT_KEY = "invoiceDraft";
 const APP_SETTINGS_KEY = "appSettings";
-
-export const MIN_UI_SCALE = 85;
-export const MAX_UI_SCALE = 160;
-export const UI_SCALE_PRESETS = [100, 115, 125, 140, 150] as const;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   invoiceNumberStep: 43,
@@ -25,15 +21,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultBuyer: "Фізична особа",
   uiScale: 100,
 };
-
-export function applyUiScale(scalePercent: number): void {
-  const clamped = Math.min(
-    MAX_UI_SCALE,
-    Math.max(MIN_UI_SCALE, Math.round(scalePercent))
-  );
-  document.documentElement.style.zoom =
-    clamped === 100 ? "" : String(clamped / 100);
-}
 
 export const MAX_HISTORY_ITEMS = 20;
 // Most browsers provide ~5 MiB per origin for localStorage
@@ -60,24 +47,6 @@ function safeSetItem(key: string, value: string): boolean {
     }
     throw err;
   }
-}
-
-export function getTodayDateString(): string {
-  const today = new Date();
-  const yyyy = today.getFullYear();
-  const mm = String(today.getMonth() + 1).padStart(2, "0");
-  const dd = String(today.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-export function parseLocalDate(dateString: string): Date {
-  const match = dateString.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (match) {
-    const [, year, month, day] = match;
-    return new Date(Number(year), Number(month) - 1, Number(day));
-  }
-  const fallback = new Date(dateString);
-  return Number.isNaN(fallback.getTime()) ? new Date() : fallback;
 }
 
 function generateRandomInvoiceNumber(): string {
@@ -378,75 +347,32 @@ export function getLocalStorageUsage(): StorageUsageInfo {
   };
 }
 
-export function isDirectoryPickerSupported(): boolean {
-  return typeof window.showDirectoryPicker === "function";
-}
+export function persistGeneratedInvoice(
+  snapshot: InvoiceSnapshot,
+  isEditMode: boolean
+): PersistInvoiceResult {
+  const existingProducts = loadProductsFromStorage();
+  const existingSet = new Set(existingProducts);
+  const allProducts = [...existingProducts];
 
-export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
-  if (!window.showDirectoryPicker) {
-    throw new Error("UNSUPPORTED_DIRECTORY_PICKER");
-  }
-  return window.showDirectoryPicker();
-}
-
-async function resolveUniqueFileName(
-  directoryHandle: FileSystemDirectoryHandle,
-  desiredFileName: string
-): Promise<{ fileName: string; renamed: boolean }> {
-  const dotIndex = desiredFileName.lastIndexOf(".");
-  const baseName =
-    dotIndex > 0 ? desiredFileName.slice(0, dotIndex) : desiredFileName;
-  const ext = dotIndex > 0 ? desiredFileName.slice(dotIndex) : "";
-
-  for (let counter = 1; counter <= 500; counter += 1) {
-    const candidate =
-      counter === 1 ? desiredFileName : `${baseName} (${counter})${ext}`;
-
-    try {
-      await directoryHandle.getFileHandle(candidate, { create: false });
-      // File exists, try next suffix
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "NotFoundError") {
-        return { fileName: candidate, renamed: counter > 1 };
-      }
-      throw err;
+  for (const item of snapshot.items) {
+    if (item.productName && !existingSet.has(item.productName)) {
+      existingSet.add(item.productName);
+      allProducts.push(item.productName);
     }
   }
 
-  return {
-    fileName: `${baseName} (${Date.now()})${ext}`,
-    renamed: true,
-  };
-}
+  const productsSaved = saveProductsToStorage(allProducts);
+  const numberSaved = isEditMode
+    ? saveInvoiceNumberIfHigher(snapshot.invoiceNumber)
+    : saveInvoiceNumber(snapshot.invoiceNumber);
 
-export async function saveBlobToTarget(
-  blob: Blob,
-  fileName: string,
-  directoryHandle: FileSystemDirectoryHandle | null
-): Promise<SaveStatusState> {
-  if (!directoryHandle) {
-    saveAs(blob, fileName);
-    return {
-      message: `Файл "${fileName}" збережено локально.`,
-      isError: false,
-    };
-  }
-
-  const { fileName: uniqueName, renamed } = await resolveUniqueFileName(
-    directoryHandle,
-    fileName
-  );
-  const fileHandle = await directoryHandle.getFileHandle(uniqueName, {
-    create: true,
-  });
-  const writable = await fileHandle.createWritable();
-  await writable.write(blob);
-  await writable.close();
-
-  const renameNote = renamed ? " (файл із такою назвою вже існував)" : "";
+  const historyResult = saveInvoiceToHistory(snapshot);
+  const quotaExceeded = !productsSaved || !numberSaved || !historyResult.saved;
 
   return {
-    message: `Файл "${uniqueName}" успішно збережено в директорії "${directoryHandle.name}"${renameNote}.`,
-    isError: false,
+    products: productsSaved ? allProducts : existingProducts,
+    history: historyResult.history,
+    quotaExceeded,
   };
 }

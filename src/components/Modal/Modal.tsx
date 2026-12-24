@@ -42,6 +42,11 @@ export function Modal({
 }: ModalProps) {
   const [isRendered, setIsRendered] = useState(isOpen);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   if (isOpen && !isRendered) {
     setIsRendered(true);
@@ -76,13 +81,13 @@ export function Modal({
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, closeOnEsc, onClose]);
+  }, [isOpen, closeOnEsc]);
 
   if (!isRendered) return null;
 

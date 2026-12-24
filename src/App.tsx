@@ -8,6 +8,7 @@ import { InvoiceLoader } from "./components/InvoiceLoader/InvoiceLoader";
 import { SettingsModal } from "./components/SettingsModal/SettingsModal";
 import { StorageNotice } from "./components/StorageNotice/StorageNotice";
 import { useConfirmModal } from "./hooks/useConfirmModal";
+import { useDisableNumberScroll } from "./hooks/useDisableNumberScroll";
 import { useInvoiceForm } from "./hooks/useInvoiceForm";
 import { useInvoiceStorage } from "./hooks/useInvoiceStorage";
 import { useSaveDirectory } from "./hooks/useSaveDirectory";
@@ -19,15 +20,19 @@ import type {
   SavedInvoiceRecord,
 } from "./types/invoice";
 import { formatMoney, isItemEmpty } from "./utils/calculations";
-import { generateDocx } from "./utils/docxGenerator";
+import { getTodayDateString } from "./utils/date";
+import { buildInvoiceDocx } from "./utils/docxGenerator";
 import {
-  applyUiScale,
-  getTodayDateString,
   isDirectoryPickerSupported,
+  saveBlobToTarget,
+} from "./utils/fileSystem";
+import {
   loadAppSettings,
   loadInvoiceNumber,
+  persistGeneratedInvoice,
   saveAppSettings,
 } from "./utils/storage";
+import { applyUiScale } from "./utils/uiScale";
 import styles from "./App.module.css";
 
 export function App() {
@@ -73,22 +78,7 @@ export function App() {
     }
   }, [restoredDraft]);
 
-  // Prevent mouse wheel scrolling from changing focused number inputs
-  useEffect(() => {
-    function handleWheel() {
-      const active = document.activeElement;
-      if (active instanceof HTMLInputElement && active.type === "number") {
-        active.blur();
-      }
-    }
-
-    document.addEventListener("wheel", handleWheel, {
-      passive: true,
-      capture: true,
-    });
-    return () =>
-      document.removeEventListener("wheel", handleWheel, { capture: true });
-  }, []);
+  useDisableNumberScroll();
 
   const {
     directoryName,
@@ -353,30 +343,43 @@ export function App() {
         );
       }
 
-      const result = await generateDocx({
+      const built = await buildInvoiceDocx({
         ...formData,
         items,
-        directoryHandle: access.handle,
-        isEditMode: activeBanner?.mode === "edit",
       });
 
-      syncAfterGeneration(
-        result.products,
-        result.history,
-        result.quotaExceeded
+      const status = await saveBlobToTarget(
+        built.blob,
+        built.finalFileName,
+        access.handle
       );
 
-      if (result.success) {
-        resetForm();
-      }
+      const persisted = persistGeneratedInvoice(
+        built.snapshot,
+        activeBanner?.mode === "edit"
+      );
 
-      if (result.quotaExceeded) {
-        toast.warning(result.message);
-      } else if (result.isError) {
-        toast.error(result.message);
+      syncAfterGeneration(
+        persisted.products,
+        persisted.history,
+        persisted.quotaExceeded
+      );
+
+      if (persisted.quotaExceeded) {
+        toast.warning(
+          `${status.message} Увага: сховище браузера переповнене — накладну не вдалося зберегти в історію. Форму не очищено, щоб ви не втратили дані.`
+        );
       } else {
-        toast.success(result.message);
+        resetForm();
+        toast.success(status.message);
       }
+    } catch (err) {
+      console.error("Помилка при створенні або збереженні DOCX:", err);
+      const detail =
+        err instanceof Error
+          ? err.message
+          : "Невідома помилка при створенні файлу.";
+      toast.error(`Помилка при створенні файлу: ${detail}`);
     } finally {
       setIsGenerating(false);
     }
@@ -415,6 +418,7 @@ export function App() {
 
       <InvoiceForm
         formData={formData}
+        defaultFileName={settings.defaultFileName}
         items={items}
         products={products}
         totals={totals}

@@ -8,9 +8,9 @@ import type {
   ProductItemField,
 } from "../types/invoice";
 import { calculateInvoiceTotals, isItemEmpty } from "../utils/calculations";
+import { getTodayDateString } from "../utils/date";
 import {
   clearInvoiceDraft,
-  getTodayDateString,
   loadAppSettings,
   loadInvoiceDraft,
   loadInvoiceNumber,
