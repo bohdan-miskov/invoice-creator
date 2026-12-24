@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import type { ProductItem, ProductItemField } from "../../types/invoice";
 import { calculateRowTotals, formatMoney } from "../../utils/calculations";
-import btn from "../../styles/buttons.module.css";
+import { Button } from "../Button";
 import styles from "./ProductRow.module.css";
 
 interface ProductRowProps {
@@ -28,9 +28,8 @@ export function ProductRow({
     <div className={styles.row}>
       <div className={styles.header}>
         <span className={styles.number}>Позиція #{index + 1}</span>
-        <button
-          type="button"
-          className={btn.iconDanger}
+        <Button
+          variant="iconDanger"
           disabled={!canDelete}
           aria-label={`Видалити позицію #${index + 1}`}
           title={
@@ -41,7 +40,7 @@ export function ProductRow({
           onClick={() => onRequestDelete(item, index)}
         >
           <X size={16} strokeWidth={2} />
-        </button>
+        </Button>
       </div>
 
       <div className={styles.fields}>
@@ -56,7 +55,8 @@ export function ProductRow({
         <input
           name="qty"
           type="number"
-          step="1"
+          step="any"
+          min="0.01"
           placeholder="Кількість"
           value={item.qty}
           onChange={(e) => onChange(item.id, "qty", e.target.value)}
@@ -73,6 +73,7 @@ export function ProductRow({
           name="price"
           type="number"
           step="0.01"
+          min="0"
           placeholder="Ціна"
           value={item.price}
           onChange={(e) => onChange(item.id, "price", e.target.value)}
@@ -82,6 +83,8 @@ export function ProductRow({
           name="discount"
           type="number"
           step="0.01"
+          min="0"
+          max="100"
           placeholder="Знижка (%)"
           className={clsx(!hasDiscount && styles.hiddenInput)}
           value={item.discount}

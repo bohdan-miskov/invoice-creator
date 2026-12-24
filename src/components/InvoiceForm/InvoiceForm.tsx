@@ -16,9 +16,9 @@ import type {
   ProductItem,
   ProductItemField,
 } from "../../types/invoice";
+import { Button } from "../Button";
 import { InvoiceSummary } from "../InvoiceSummary";
 import { ProductRow } from "../ProductRow";
-import btn from "../../styles/buttons.module.css";
 import styles from "./InvoiceForm.module.css";
 
 export interface ActiveLoadedBanner {
@@ -32,6 +32,7 @@ interface InvoiceFormProps {
   products: string[];
   totals: InvoiceTotals;
   chosenDirName: string;
+  isGenerating: boolean;
   activeBanner: ActiveLoadedBanner | null;
   onDismissBanner: () => void;
   onFieldChange: <K extends keyof InvoiceFormData>(
@@ -53,6 +54,7 @@ export function InvoiceForm({
   products,
   totals,
   chosenDirName,
+  isGenerating,
   activeBanner,
   onDismissBanner,
   onFieldChange,
@@ -80,14 +82,13 @@ export function InvoiceForm({
               ? `Режим редагування: завантажено накладну № ${activeBanner.invoiceNumber} (номер і дата збережені).`
               : `Режим дублювання: скопійовано накладну № ${activeBanner.invoiceNumber} (підставлено новий номер і сьогоднішню дату).`}
           </span>
-          <button
-            type="button"
-            className={btn.iconClose}
+          <Button
+            variant="iconClose"
             aria-label="Сховати підказку режиму"
             onClick={onDismissBanner}
           >
             <X size={16} strokeWidth={2} />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -145,15 +146,15 @@ export function InvoiceForm({
       <label className={styles.field}>
         Директорія збереження:
         <div className={styles.directoryPickerRow}>
-          <button
-            type="button"
+          <Button
             id="chooseDirBtn"
-            className={btn.primary}
+            variant="primary"
+            fullWidth
+            leftIcon={<FolderOpen size={17} strokeWidth={2} />}
             onClick={onChooseDirectory}
           >
-            <FolderOpen size={17} strokeWidth={2} />
             Вибрати папку
-          </button>
+          </Button>
           <span id="chosenPathLabel" className={styles.chosenPath}>
             {chosenDirName ? (
               <>
@@ -200,47 +201,53 @@ export function InvoiceForm({
 
       <ul className={styles.operationBtnList}>
         <li>
-          <button
-            type="button"
+          <Button
             id="addRowBtn"
-            className={btn.primary}
+            variant="primary"
+            fullWidth
+            leftIcon={<Plus size={17} strokeWidth={2.2} />}
             onClick={onAddRow}
           >
-            <Plus size={17} strokeWidth={2.2} />
             Додати товар
-          </button>
+          </Button>
         </li>
         <li>
-          <button
-            type="button"
+          <Button
             id="deleteLastRowBtn"
-            className={btn.secondary}
+            variant="secondary"
+            fullWidth
             disabled={items.length <= 1}
+            leftIcon={<Trash2 size={16} strokeWidth={2} />}
             onClick={onDeleteLastRow}
           >
-            <Trash2 size={16} strokeWidth={2} />
             Видалити останній товар
-          </button>
+          </Button>
         </li>
         <li>
-          <button
-            type="button"
+          <Button
             id="clearFormBtn"
-            className={btn.dangerOutline}
+            variant="dangerOutline"
+            fullWidth
+            leftIcon={<RotateCcw size={16} strokeWidth={2} />}
             onClick={onRequestClearForm}
           >
-            <RotateCcw size={16} strokeWidth={2} />
             Очистити форму
-          </button>
+          </Button>
         </li>
       </ul>
 
       <InvoiceSummary totals={totals} hasDiscount={formData.hasDiscount} />
 
-      <button type="submit" className={clsx(btn.primary, styles.submitBtn)}>
-        <FileDown size={18} strokeWidth={2} />
-        Створити DOCX
-      </button>
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        isLoading={isGenerating}
+        leftIcon={<FileDown size={18} strokeWidth={2} />}
+      >
+        {isGenerating ? "Створюємо DOCX..." : "Створити DOCX"}
+      </Button>
     </form>
   );
 }

@@ -20,6 +20,12 @@
   align-items: center;
   gap: 12px;
   font-size: 0.94rem;
+  min-width: 0;
+}
+
+.line span,
+.line strong {
+  overflow-wrap: anywhere;
 }
 
 .discount {
@@ -37,4 +43,5 @@
   font-size: 0.85rem;
   color: var(--color-text-muted);
   font-style: italic;
+  overflow-wrap: anywhere;
 }

@@ -1,163 +1,67 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useState, type FormEvent } from "react";
 import {
   ConfirmModal,
   InvoiceForm,
   InvoiceLoader,
   SaveStatus,
   StorageNotice,
-  type ActiveLoadedBanner,
-  type ConfirmModalVariant,
 } from "./components";
-import styles from "./App.module.css";
+import {
+  useConfirmModal,
+  useInvoiceForm,
+  useInvoiceStorage,
+  useToast,
+} from "./hooks";
 import type {
-  InvoiceFormData,
   LoadMode,
   ParsedInvoicePreview,
   ProductItem,
-  ProductItemField,
   SavedInvoiceRecord,
-  SaveStatusState,
-  StorageUsageInfo,
 } from "./types/invoice";
-import {
-  calculateInvoiceTotals,
-  formatMoney,
-  isItemEmpty,
-} from "./utils/calculations";
+import { formatMoney, isItemEmpty } from "./utils/calculations";
 import { generateDocx } from "./utils/docxGenerator";
 import {
-  clearAllProductSuggestions,
-  clearOldProductSuggestions,
-  getLocalStorageUsage,
   getTodayDateString,
-  loadInvoiceHistory,
+  isDirectoryPickerSupported,
   loadInvoiceNumber,
-  loadProductsFromStorage,
   pickSaveDirectory,
-  removeInvoiceFromHistory,
 } from "./utils/storage";
-
-let nextItemId = 1;
-
-function createEmptyItem(): ProductItem {
-  return {
-    id: nextItemId++,
-    productName: "",
-    qty: "",
-    measurementUnit: "",
-    price: "",
-    discount: "",
-  };
-}
-
-function createInitialFormData(): InvoiceFormData {
-  return {
-    fileName: "Накладна",
-    supplier: "Моно Електро",
-    buyer: "Фізична особа",
-    invoiceNumber: loadInvoiceNumber(),
-    invoiceDate: getTodayDateString(),
-    hasDiscount: false,
-  };
-}
-
-interface PendingModalState {
-  variant: ConfirmModalVariant;
-  title: string;
-  description: ReactNode;
-  confirmLabel: string;
-  onConfirm: () => void;
-}
+import styles from "./App.module.css";
 
 export function App() {
-  const [formData, setFormData] = useState<InvoiceFormData>(() =>
-    createInitialFormData()
-  );
-  const [items, setItems] = useState<ProductItem[]>(() => [createEmptyItem()]);
-  const [products, setProducts] = useState<string[]>(() =>
-    loadProductsFromStorage()
-  );
-  const [history, setHistory] = useState<SavedInvoiceRecord[]>(() =>
-    loadInvoiceHistory()
-  );
-  const [storageUsage, setStorageUsage] = useState<StorageUsageInfo>(() =>
-    getLocalStorageUsage()
-  );
-  const [quotaHit, setQuotaHit] = useState(false);
+  const { status, isOpen: isToastOpen, showToast, dismissToast } = useToast();
+  const { modalState, isModalOpen, openModal, closeModal } = useConfirmModal();
+  const {
+    products,
+    history,
+    storageUsage,
+    quotaHit,
+    refreshStorageUsage,
+    syncAfterGeneration,
+    deleteHistoryRecord,
+    clearOldSuggestions,
+    clearAllSuggestions,
+  } = useInvoiceStorage();
+
+  const {
+    formData,
+    items,
+    totals,
+    activeBanner,
+    setActiveBanner,
+    handleFieldChange,
+    handleItemChange,
+    handleAddRow,
+    deleteItemById,
+    resetForm,
+    clearDraft,
+    applyLoadedInvoice,
+  } = useInvoiceForm(refreshStorageUsage);
+
   const [directoryHandle, setDirectoryHandle] =
     useState<FileSystemDirectoryHandle | null>(null);
-  const [saveStatus, setSaveStatus] = useState<SaveStatusState | null>(null);
-  const [activeBanner, setActiveBanner] = useState<ActiveLoadedBanner | null>(
-    null
-  );
-  const [modalState, setModalState] = useState<PendingModalState | null>(null);
-  const statusTimerRef = useRef<number | null>(null);
-
-  const totals = useMemo(
-    () => calculateInvoiceTotals(items, formData.hasDiscount),
-    [items, formData.hasDiscount]
-  );
-
-  useEffect(() => {
-    return () => {
-      if (statusTimerRef.current !== null) {
-        window.clearTimeout(statusTimerRef.current);
-      }
-    };
-  }, []);
-
-  function refreshStorageUsage() {
-    const nextUsage = getLocalStorageUsage();
-    setStorageUsage(nextUsage);
-    if (!nextUsage.isCritical) {
-      setQuotaHit(false);
-    }
-  }
-
-  function showSaveStatus(message: string, isError = false): void {
-    if (statusTimerRef.current !== null) {
-      window.clearTimeout(statusTimerRef.current);
-    }
-    setSaveStatus({ message, isError });
-    statusTimerRef.current = window.setTimeout(() => {
-      setSaveStatus(null);
-    }, 5000);
-  }
-
-  function handleFieldChange<K extends keyof InvoiceFormData>(
-    field: K,
-    value: InvoiceFormData[K]
-  ): void {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  }
-
-  function handleItemChange(
-    id: number,
-    field: ProductItemField,
-    value: string
-  ): void {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
-    );
-  }
-
-  function handleAddRow(): void {
-    setItems((prev) => [...prev, createEmptyItem()]);
-  }
-
-  function deleteItemById(id: number): void {
-    setItems((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.filter((item) => item.id !== id);
-    });
-  }
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [previewResetKey, setPreviewResetKey] = useState(0);
 
   function handleRequestDeleteRow(item: ProductItem, index: number): void {
     if (items.length <= 1) return;
@@ -168,21 +72,19 @@ export function App() {
     }
 
     const label = item.productName.trim() || `Позиція #${index + 1}`;
-    setModalState({
+    openModal({
       variant: "danger",
       title: "Видалити товар із накладної?",
       description: (
-        <>
-          <p>
-            Позиція <strong>«{label}»</strong> містить заповнені дані. Після
-            видалення її неможливо буде повернути.
-          </p>
-        </>
+        <p>
+          Позиція <strong>«{label}»</strong> містить заповнені дані. Після
+          видалення її неможливо буде повернути.
+        </p>
       ),
       confirmLabel: "Видалити товар",
       onConfirm: () => {
         deleteItemById(item.id);
-        setModalState(null);
+        closeModal();
       },
     });
   }
@@ -194,73 +96,22 @@ export function App() {
   }
 
   function handleRequestClearForm(): void {
-    setModalState({
+    openModal({
       variant: "danger",
       title: "Очистити всю форму?",
       description: (
-        <>
-          <p>
-            Усі введені товари, реквізити та поточні зміни буде скинуто до
-            початкових значень. Цю дію неможливо скасувати.
-          </p>
-        </>
+        <p>
+          Усі введені товари, реквізити, чернетку та поточні зміни буде скинуто
+          до початкових значень. Цю дію неможливо скасувати.
+        </p>
       ),
       confirmLabel: "Очистити форму",
       onConfirm: () => {
-        setFormData(createInitialFormData());
-        setItems([createEmptyItem()]);
-        setActiveBanner(null);
-        setModalState(null);
-        showSaveStatus("Форму очищено.");
+        resetForm();
+        closeModal();
+        showToast("Форму очищено.");
       },
     });
-  }
-
-  function applyLoadedInvoice(
-    preview: ParsedInvoicePreview,
-    mode: LoadMode
-  ): void {
-    const nextInvoiceNumber =
-      mode === "duplicate" ? loadInvoiceNumber() : preview.data.invoiceNumber;
-    const nextInvoiceDate =
-      mode === "duplicate" ? getTodayDateString() : preview.data.invoiceDate;
-
-    setFormData({
-      fileName: preview.data.fileName,
-      supplier: preview.data.supplier,
-      buyer: preview.data.buyer,
-      invoiceNumber: nextInvoiceNumber,
-      invoiceDate: nextInvoiceDate,
-      hasDiscount: preview.data.hasDiscount,
-    });
-
-    setItems(
-      preview.data.items.length > 0
-        ? preview.data.items.map((item) => ({
-            id: nextItemId++,
-            productName: item.productName,
-            qty: item.qty,
-            measurementUnit: item.measurementUnit,
-            price: item.price,
-            discount: item.discount,
-          }))
-        : [createEmptyItem()]
-    );
-
-    setActiveBanner({
-      mode,
-      invoiceNumber: preview.data.invoiceNumber || "—",
-    });
-
-    showSaveStatus(
-      mode === "edit"
-        ? `Накладну № ${preview.data.invoiceNumber} завантажено для редагування.`
-        : `Накладну № ${preview.data.invoiceNumber} продубльовано з новим номером № ${nextInvoiceNumber}.`
-    );
-
-    document
-      .getElementById("invoiceForm")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function handleRequestLoadInvoice(
@@ -274,7 +125,7 @@ export function App() {
       : loadInvoiceNumber();
     const nextDate = isEdit ? preview.data.invoiceDate : getTodayDateString();
 
-    setModalState({
+    openModal({
       variant: "default",
       title: isEdit
         ? "Завантажити накладну для редагування?"
@@ -309,14 +160,23 @@ export function App() {
       ),
       confirmLabel: isEdit ? "Так, редагувати" : "Так, дублювати",
       onConfirm: () => {
-        applyLoadedInvoice(preview, mode);
-        setModalState(null);
+        const appliedNumber = applyLoadedInvoice(preview, mode);
+        setPreviewResetKey((prev) => prev + 1);
+        closeModal();
+        showToast(
+          isEdit
+            ? `Накладну № ${preview.data.invoiceNumber} завантажено для редагування.`
+            : `Накладну № ${preview.data.invoiceNumber} продубльовано з новим номером № ${appliedNumber}.`
+        );
+        document
+          .getElementById("invoiceForm")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
       },
     });
   }
 
   function handleRequestDeleteHistory(record: SavedInvoiceRecord): void {
-    setModalState({
+    openModal({
       variant: "danger",
       title: "Видалити запис з історії?",
       description: (
@@ -328,18 +188,16 @@ export function App() {
       ),
       confirmLabel: "Видалити з історії",
       onConfirm: () => {
-        const nextHistory = removeInvoiceFromHistory(record.id);
-        setHistory(nextHistory);
-        refreshStorageUsage();
-        setModalState(null);
-        showSaveStatus(`Накладну № ${record.data.invoiceNumber} видалено з історії.`);
+        deleteHistoryRecord(record.id);
+        closeModal();
+        showToast(`Накладну № ${record.data.invoiceNumber} видалено з історії.`);
       },
     });
   }
 
   function handleRequestClearOldSuggestions(): void {
     const removeCount = Math.max(1, Math.ceil(products.length * 0.5));
-    setModalState({
+    openModal({
       variant: "danger",
       title: "Очистити старі підказки товарів?",
       description: (
@@ -351,18 +209,15 @@ export function App() {
       ),
       confirmLabel: "Очистити половину",
       onConfirm: () => {
-        const { products: nextProducts, removedCount } =
-          clearOldProductSuggestions(0.5);
-        setProducts(nextProducts);
-        refreshStorageUsage();
-        setModalState(null);
-        showSaveStatus(`Видалено ${removedCount} старих підказок товарів.`);
+        const removedCount = clearOldSuggestions();
+        closeModal();
+        showToast(`Видалено ${removedCount} старих підказок товарів.`);
       },
     });
   }
 
   function handleRequestClearAllSuggestions(): void {
-    setModalState({
+    openModal({
       variant: "danger",
       title: "Очистити всі підказки товарів?",
       description: (
@@ -374,39 +229,61 @@ export function App() {
       ),
       confirmLabel: "Очистити всі",
       onConfirm: () => {
-        const { products: nextProducts, removedCount } =
-          clearAllProductSuggestions();
-        setProducts(nextProducts);
-        refreshStorageUsage();
-        setModalState(null);
-        showSaveStatus(`Видалено всі підказки товарів (${removedCount}).`);
+        const removedCount = clearAllSuggestions();
+        closeModal();
+        showToast(`Видалено всі підказки товарів (${removedCount}).`);
       },
     });
   }
 
   async function handleChooseDirectory(): Promise<void> {
+    if (!isDirectoryPickerSupported()) {
+      showToast(
+        "Цей браузер не підтримує вибір папки збереження. Файл буде завантажено стандартно у папку «Завантаження».",
+        true
+      );
+      return;
+    }
+
     try {
       const handle = await pickSaveDirectory();
       setDirectoryHandle(handle);
+      showToast(`Обрано папку збереження: "${handle.name}".`);
     } catch (err) {
-      console.warn("Вибір директорії скасовано", err);
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      console.warn("Помилка вибору директорії:", err);
+      showToast("Не вдалося вибрати папку збереження.", true);
     }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    const result = await generateDocx({
-      ...formData,
-      items,
-      directoryHandle,
-    });
-    setProducts(result.products);
-    setHistory(result.history);
-    if (result.quotaExceeded) {
-      setQuotaHit(true);
+    if (isGenerating) return;
+
+    setIsGenerating(true);
+    try {
+      const result = await generateDocx({
+        ...formData,
+        items,
+        directoryHandle,
+      });
+
+      syncAfterGeneration(
+        result.products,
+        result.history,
+        result.quotaExceeded
+      );
+
+      if (result.success) {
+        clearDraft();
+      }
+
+      showToast(result.message, result.isError);
+    } finally {
+      setIsGenerating(false);
     }
-    refreshStorageUsage();
-    showSaveStatus(result.message, result.isError);
   }
 
   return (
@@ -422,6 +299,7 @@ export function App() {
       <InvoiceLoader
         history={history}
         storageUsage={storageUsage}
+        previewResetKey={previewResetKey}
         onRequestLoad={handleRequestLoadInvoice}
         onRequestDeleteHistory={handleRequestDeleteHistory}
         onRequestClearOldSuggestions={handleRequestClearOldSuggestions}
@@ -434,6 +312,7 @@ export function App() {
         products={products}
         totals={totals}
         chosenDirName={directoryHandle?.name ?? ""}
+        isGenerating={isGenerating}
         activeBanner={activeBanner}
         onDismissBanner={() => setActiveBanner(null)}
         onFieldChange={handleFieldChange}
@@ -446,16 +325,20 @@ export function App() {
         onSubmit={handleSubmit}
       />
 
-      <SaveStatus status={saveStatus} />
+      <SaveStatus
+        status={status}
+        isOpen={isToastOpen}
+        onDismiss={dismissToast}
+      />
 
       <ConfirmModal
-        isOpen={modalState !== null}
+        isOpen={isModalOpen && modalState !== null}
         variant={modalState?.variant ?? "default"}
         title={modalState?.title ?? ""}
         description={modalState?.description ?? null}
         confirmLabel={modalState?.confirmLabel ?? "Підтвердити"}
         onConfirm={() => modalState?.onConfirm()}
-        onCancel={() => setModalState(null)}
+        onCancel={closeModal}
       />
     </main>
   );

@@ -10,12 +10,13 @@ import type {
 import { formatBytes, formatMoney } from "../../utils/calculations";
 import { parseDocxInvoice } from "../../utils/docxParser";
 import { MAX_HISTORY_ITEMS } from "../../utils/storage";
-import btn from "../../styles/buttons.module.css";
+import { Button } from "../Button";
 import styles from "./InvoiceLoader.module.css";
 
 interface InvoiceLoaderProps {
   history: SavedInvoiceRecord[];
   storageUsage: StorageUsageInfo;
+  previewResetKey: number;
   onRequestLoad: (
     preview: ParsedInvoicePreview,
     mode: LoadMode,
@@ -51,6 +52,7 @@ function formatShortInvoiceDate(dateStr: string): string {
 export function InvoiceLoader({
   history,
   storageUsage,
+  previewResetKey,
   onRequestLoad,
   onRequestDeleteHistory,
   onRequestClearOldSuggestions,
@@ -59,26 +61,43 @@ export function InvoiceLoader({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
-  const [parseError, setParseError] = useState<string | null>(null);
-  const [parsedPreview, setParsedPreview] =
-    useState<ParsedInvoicePreview | null>(null);
+  const [parseErrorState, setParseErrorState] = useState<{
+    message: string;
+    forKey: number;
+  } | null>(null);
+  const [parsedPreviewState, setParsedPreviewState] = useState<{
+    preview: ParsedInvoicePreview;
+    forKey: number;
+  } | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  // Automatically hide preview/error after previewResetKey increments without an effect
+  const parseError =
+    parseErrorState?.forKey === previewResetKey
+      ? parseErrorState.message
+      : null;
+  const parsedPreview =
+    parsedPreviewState?.forKey === previewResetKey
+      ? parsedPreviewState.preview
+      : null;
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    setParseError(null);
-    setParsedPreview(null);
+    setParseErrorState(null);
+    setParsedPreviewState(null);
     setIsParsing(true);
 
     try {
       const preview = await parseDocxInvoice(file);
-      setParsedPreview(preview);
+      setParsedPreviewState({ preview, forKey: previewResetKey });
     } catch (err) {
-      setParseError(
-        err instanceof Error
-          ? err.message
-          : "Не вдалося прочитати файл накладної."
-      );
+      setParseErrorState({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Не вдалося прочитати файл накладної.",
+        forKey: previewResetKey,
+      });
     } finally {
       setIsParsing(false);
       if (fileInputRef.current) {
@@ -118,16 +137,17 @@ export function InvoiceLoader({
     <section className={styles.card} aria-label="Завантаження накладної">
       <div className={styles.header}>
         <h2 className={styles.title}>Завантажити існуючу накладну</h2>
-        <button
-          type="button"
-          className={clsx(btn.ghost, styles.historyToggle)}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.historyToggle}
           aria-expanded={isHistoryOpen}
+          leftIcon={<History size={16} strokeWidth={2} />}
           onClick={() => setIsHistoryOpen((prev) => !prev)}
         >
-          <History size={16} strokeWidth={2} />
           {isHistoryOpen ? "Сховати історію" : "Історія"} ({history.length}/
           {MAX_HISTORY_ITEMS})
-        </button>
+        </Button>
       </div>
 
       <div
@@ -166,14 +186,14 @@ export function InvoiceLoader({
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          className={clsx(btn.secondary, styles.dropzoneBtn)}
-          disabled={isParsing}
+        <Button
+          variant="secondary"
+          className={styles.dropzoneBtn}
+          isLoading={isParsing}
           onClick={() => fileInputRef.current?.click()}
         >
           Обрати .docx файл
-        </button>
+        </Button>
       </div>
 
       {parseError && (
@@ -189,15 +209,14 @@ export function InvoiceLoader({
               <span className={styles.parsedBadge}>Файл розпізнано</span>
               <div className={styles.fileName}>{parsedPreview.sourceName}</div>
             </div>
-            <button
-              type="button"
-              className={btn.iconClose}
+            <Button
+              variant="iconClose"
               aria-label="Закрити попередній перегляд файлу"
               title="Закрити"
-              onClick={() => setParsedPreview(null)}
+              onClick={() => setParsedPreviewState(null)}
             >
               <X size={16} strokeWidth={2} />
-            </button>
+            </Button>
           </div>
 
           <div className={styles.meta}>
@@ -233,32 +252,32 @@ export function InvoiceLoader({
 
           <div className={styles.actionsGrid}>
             <div className={styles.actionBox}>
-              <button
-                type="button"
-                className={btn.primary}
+              <Button
+                variant="primary"
+                fullWidth
+                leftIcon={<Pencil size={15} strokeWidth={2} />}
                 onClick={() =>
                   onRequestLoad(parsedPreview, "edit", "з файлу .docx")
                 }
               >
-                <Pencil size={15} strokeWidth={2} />
                 Редагувати
-              </button>
+              </Button>
               <span className={styles.actionHint}>
                 Залишає оригінальний № накладної, дату та назву файлу — зручно,
                 щоб виправити помилку або додати товар.
               </span>
             </div>
             <div className={styles.actionBox}>
-              <button
-                type="button"
-                className={btn.secondary}
+              <Button
+                variant="secondary"
+                fullWidth
+                leftIcon={<Copy size={15} strokeWidth={2} />}
                 onClick={() =>
                   onRequestLoad(parsedPreview, "duplicate", "з файлу .docx")
                 }
               >
-                <Copy size={15} strokeWidth={2} />
                 Дублювати
-              </button>
+              </Button>
               <span className={styles.actionHint}>
                 Копіює товари та реквізити, але підставляє наступний № накладної
                 й сьогоднішню дату — для нової схожої накладної.
@@ -320,20 +339,21 @@ export function InvoiceLoader({
                     </div>
 
                     <div className={styles.historyItemActions}>
-                      <button
-                        type="button"
-                        className={clsx(btn.primary, btn.sm)}
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        leftIcon={<Pencil size={14} strokeWidth={2} />}
                         title="Завантажити з оригінальним № і датою, щоб виправити цю накладну"
                         onClick={() =>
                           onRequestLoad(preview, "edit", "з історії браузера")
                         }
                       >
-                        <Pencil size={14} strokeWidth={2} />
                         Редагувати
-                      </button>
-                      <button
-                        type="button"
-                        className={clsx(btn.secondary, btn.sm)}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<Copy size={14} strokeWidth={2} />}
                         title="Скопіювати товари і реквізити з новим № та сьогоднішньою датою"
                         onClick={() =>
                           onRequestLoad(
@@ -343,18 +363,16 @@ export function InvoiceLoader({
                           )
                         }
                       >
-                        <Copy size={14} strokeWidth={2} />
                         Дублювати
-                      </button>
-                      <button
-                        type="button"
-                        className={btn.iconDanger}
+                      </Button>
+                      <Button
+                        variant="iconDanger"
                         aria-label={`Видалити накладну № ${record.data.invoiceNumber} з історії`}
                         title="Видалити з історії"
                         onClick={() => onRequestDeleteHistory(record)}
                       >
                         <X size={16} strokeWidth={2} />
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 );
@@ -384,20 +402,20 @@ export function InvoiceLoader({
             </div>
             {storageUsage.productsCount > 0 && (
               <div className={styles.storageActions}>
-                <button
-                  type="button"
-                  className={clsx(btn.dangerOutline, btn.sm)}
+                <Button
+                  variant="dangerOutline"
+                  size="sm"
                   onClick={onRequestClearOldSuggestions}
                 >
                   Очистити старі підказки (50%)
-                </button>
-                <button
-                  type="button"
-                  className={clsx(btn.ghostDanger, btn.sm)}
+                </Button>
+                <Button
+                  variant="ghostDanger"
+                  size="sm"
                   onClick={onRequestClearAllSuggestions}
                 >
                   Очистити всі підказки
-                </button>
+                </Button>
               </div>
             )}
           </div>

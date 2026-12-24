@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { AlertTriangle } from "lucide-react";
 import type { StorageUsageInfo } from "../../types/invoice";
 import { formatBytes } from "../../utils/calculations";
-import btn from "../../styles/buttons.module.css";
+import { Button } from "../Button";
 import styles from "./StorageNotice.module.css";
 
 interface StorageNoticeProps {
@@ -44,13 +44,13 @@ export function StorageNotice({
         </div>
       </div>
       {usage.productsCount > 0 && (
-        <button
-          type="button"
-          className={clsx(btn.dangerOutline, btn.sm)}
+        <Button
+          variant="dangerOutline"
+          size="sm"
           onClick={onClearOldSuggestions}
         >
           Очистити половину підказок
-        </button>
+        </Button>
       )}
     </div>
   );

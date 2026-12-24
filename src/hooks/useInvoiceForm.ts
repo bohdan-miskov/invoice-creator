@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ActiveLoadedBanner } from "../components/InvoiceForm";
+import type {
+  InvoiceFormData,
+  LoadMode,
+  ParsedInvoicePreview,
+  ProductItem,
+  ProductItemField,
+} from "../types/invoice";
+import { calculateInvoiceTotals, isItemEmpty } from "../utils/calculations";
+import {
+  clearInvoiceDraft,
+  getTodayDateString,
+  loadInvoiceDraft,
+  loadInvoiceNumber,
+  saveInvoiceDraft,
+} from "../utils/storage";
+
+let nextItemId = 1;
+
+function createEmptyItem(): ProductItem {
+  return {
+    id: nextItemId++,
+    productName: "",
+    qty: "",
+    measurementUnit: "",
+    price: "",
+    discount: "",
+  };
+}
+
+function createInitialFormData(): InvoiceFormData {
+  return {
+    fileName: "Накладна",
+    supplier: "Моно Електро",
+    buyer: "Фізична особа",
+    invoiceNumber: loadInvoiceNumber(),
+    invoiceDate: getTodayDateString(),
+    hasDiscount: false,
+  };
+}
+
+function createInitialState(): {
+  formData: InvoiceFormData;
+  items: ProductItem[];
+} {
+  const draft = loadInvoiceDraft();
+  if (!draft) {
+    return {
+      formData: createInitialFormData(),
+      items: [createEmptyItem()],
+    };
+  }
+
+  return {
+    formData: {
+      fileName: draft.fileName,
+      supplier: draft.supplier,
+      buyer: draft.buyer,
+      invoiceNumber: draft.invoiceNumber,
+      invoiceDate: draft.invoiceDate,
+      hasDiscount: draft.hasDiscount,
+    },
+    items:
+      draft.items.length > 0
+        ? draft.items.map((item) => ({
+            id: nextItemId++,
+            productName: item.productName,
+            qty: item.qty,
+            measurementUnit: item.measurementUnit,
+            price: item.price,
+            discount: item.discount,
+          }))
+        : [createEmptyItem()],
+  };
+}
+
+function isDefaultFormState(
+  formData: InvoiceFormData,
+  items: ProductItem[]
+): boolean {
+  return (
+    formData.fileName === "Накладна" &&
+    formData.supplier === "Моно Електро" &&
+    formData.buyer === "Фізична особа" &&
+    !formData.hasDiscount &&
+    items.length === 1 &&
+    isItemEmpty(items[0])
+  );
+}
+
+const DRAFT_SAVE_DEBOUNCE_MS = 250;
+
+export function useInvoiceForm(onDraftSaved?: () => void) {
+  const [state, setState] = useState(createInitialState);
+  const { formData, items } = state;
+  const skipNextDraftSaveRef = useRef(false);
+
+  const [activeBanner, setActiveBanner] = useState<ActiveLoadedBanner | null>(
+    null
+  );
+
+  const totals = useMemo(
+    () => calculateInvoiceTotals(items, formData.hasDiscount),
+    [items, formData.hasDiscount]
+  );
+
+  // Auto-save form draft with debounce
+  useEffect(() => {
+    if (skipNextDraftSaveRef.current) {
+      skipNextDraftSaveRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (isDefaultFormState(formData, items)) {
+        clearInvoiceDraft();
+      } else {
+        saveInvoiceDraft({
+          ...formData,
+          items: items.map((item) => ({
+            productName: item.productName,
+            qty: item.qty,
+            measurementUnit: item.measurementUnit,
+            price: item.price,
+            discount: item.discount,
+          })),
+        });
+      }
+      onDraftSaved?.();
+    }, DRAFT_SAVE_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [formData, items, onDraftSaved]);
+
+  const handleFieldChange = useCallback(
+    <K extends keyof InvoiceFormData>(field: K, value: InvoiceFormData[K]) => {
+      setState((prev) => ({
+        ...prev,
+        formData: { ...prev.formData, [field]: value },
+      }));
+    },
+    []
+  );
+
+  const handleItemChange = useCallback(
+    (id: number, field: ProductItemField, value: string) => {
+      setState((prev) => ({
+        ...prev,
+        items: prev.items.map((item) =>
+          item.id === id ? { ...item, [field]: value } : item
+        ),
+      }));
+    },
+    []
+  );
+
+  const handleAddRow = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      items: [...prev.items, createEmptyItem()],
+    }));
+  }, []);
+
+  const deleteItemById = useCallback((id: number) => {
+    setState((prev) => {
+      if (prev.items.length <= 1) return prev;
+      return {
+        ...prev,
+        items: prev.items.filter((item) => item.id !== id),
+      };
+    });
+  }, []);
+
+  const resetForm = useCallback(() => {
+    skipNextDraftSaveRef.current = true;
+    clearInvoiceDraft();
+    setState({
+      formData: createInitialFormData(),
+      items: [createEmptyItem()],
+    });
+    setActiveBanner(null);
+    onDraftSaved?.();
+  }, [onDraftSaved]);
+
+  const clearDraft = useCallback(() => {
+    skipNextDraftSaveRef.current = true;
+    clearInvoiceDraft();
+    onDraftSaved?.();
+  }, [onDraftSaved]);
+
+  const applyLoadedInvoice = useCallback(
+    (preview: ParsedInvoicePreview, mode: LoadMode): string => {
+      const nextInvoiceNumber =
+        mode === "duplicate" ? loadInvoiceNumber() : preview.data.invoiceNumber;
+      const nextInvoiceDate =
+        mode === "duplicate" ? getTodayDateString() : preview.data.invoiceDate;
+
+      setState({
+        formData: {
+          fileName: preview.data.fileName,
+          supplier: preview.data.supplier,
+          buyer: preview.data.buyer,
+          invoiceNumber: nextInvoiceNumber,
+          invoiceDate: nextInvoiceDate,
+          hasDiscount: preview.data.hasDiscount,
+        },
+        items:
+          preview.data.items.length > 0
+            ? preview.data.items.map((item) => ({
+                id: nextItemId++,
+                productName: item.productName,
+                qty: item.qty,
+                measurementUnit: item.measurementUnit,
+                price: item.price,
+                discount: item.discount,
+              }))
+            : [createEmptyItem()],
+      });
+
+      setActiveBanner({
+        mode,
+        invoiceNumber: preview.data.invoiceNumber || "—",
+      });
+
+      return nextInvoiceNumber;
+    },
+    []
+  );
+
+  return {
+    formData,
+    items,
+    totals,
+    activeBanner,
+    setActiveBanner,
+    handleFieldChange,
+    handleItemChange,
+    handleAddRow,
+    deleteItemById,
+    resetForm,
+    clearDraft,
+    applyLoadedInvoice,
+  };
+}
