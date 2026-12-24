@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import type { ProductItem, ProductItemField } from "../../types/invoice";
 import { calculateRowTotals, formatMoney } from "../../utils/calculations";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import styles from "./ProductRow.module.css";
 
 interface ProductRowProps {

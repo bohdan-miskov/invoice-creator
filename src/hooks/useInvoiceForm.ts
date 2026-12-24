@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ActiveLoadedBanner } from "../components/InvoiceForm";
+import type { ActiveLoadedBanner } from "../components/InvoiceForm/InvoiceForm";
 import type {
   InvoiceFormData,
   LoadMode,

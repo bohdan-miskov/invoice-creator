@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import type { ConfirmModalVariant } from "../components/ConfirmModal";
+import type { ConfirmModalVariant } from "../components/ConfirmModal/ConfirmModal";
 
 export interface ConfirmModalConfig {
   variant: ConfirmModalVariant;

@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { AlertTriangle } from "lucide-react";
 import type { StorageUsageInfo } from "../../types/invoice";
 import { formatBytes } from "../../utils/calculations";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import styles from "./StorageNotice.module.css";
 
 interface StorageNoticeProps {

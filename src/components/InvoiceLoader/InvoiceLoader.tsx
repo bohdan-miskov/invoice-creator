@@ -10,7 +10,7 @@ import type {
 import { formatBytes, formatMoney } from "../../utils/calculations";
 import { parseDocxInvoice } from "../../utils/docxParser";
 import { MAX_HISTORY_ITEMS } from "../../utils/storage";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import styles from "./InvoiceLoader.module.css";
 
 interface InvoiceLoaderProps {

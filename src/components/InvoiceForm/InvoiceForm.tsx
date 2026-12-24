@@ -18,9 +18,9 @@ import type {
   ProductItem,
   ProductItemField,
 } from "../../types/invoice";
-import { Button } from "../Button";
-import { InvoiceSummary } from "../InvoiceSummary";
-import { ProductRow } from "../ProductRow";
+import { Button } from "../Button/Button";
+import { InvoiceSummary } from "../InvoiceSummary/InvoiceSummary";
+import { ProductRow } from "../ProductRow/ProductRow";
 import styles from "./InvoiceForm.module.css";
 
 export interface ActiveLoadedBanner {

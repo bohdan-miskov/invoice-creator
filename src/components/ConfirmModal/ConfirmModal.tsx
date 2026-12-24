@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { AlertTriangle, Info } from "lucide-react";
-import { Button } from "../Button";
-import { Modal } from "../Modal";
+import { Button } from "../Button/Button";
+import { Modal } from "../Modal/Modal";
 import styles from "./ConfirmModal.module.css";
 
 export type ConfirmModalVariant = "default" | "danger";
