@@ -43,12 +43,14 @@ function createInitialFormData(): InvoiceFormData {
 function createInitialState(): {
   formData: InvoiceFormData;
   items: ProductItem[];
+  restoredDraft: boolean;
 } {
   const draft = loadInvoiceDraft();
   if (!draft) {
     return {
       formData: createInitialFormData(),
       items: [createEmptyItem()],
+      restoredDraft: false,
     };
   }
 
@@ -72,6 +74,7 @@ function createInitialState(): {
             discount: item.discount,
           }))
         : [createEmptyItem()],
+    restoredDraft: true,
   };
 }
 
@@ -93,7 +96,7 @@ const DRAFT_SAVE_DEBOUNCE_MS = 250;
 
 export function useInvoiceForm(onDraftSaved?: () => void) {
   const [state, setState] = useState(createInitialState);
-  const { formData, items } = state;
+  const { formData, items, restoredDraft } = state;
   const skipNextDraftSaveRef = useRef(false);
 
   const [activeBanner, setActiveBanner] = useState<ActiveLoadedBanner | null>(
@@ -180,6 +183,7 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
     setState({
       formData: createInitialFormData(),
       items: [createEmptyItem()],
+      restoredDraft: false,
     });
     setActiveBanner(null);
     onDraftSaved?.();
@@ -212,6 +216,7 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
                 discount: item.discount,
               }))
             : [createEmptyItem()],
+        restoredDraft: false,
       });
 
       setActiveBanner({
@@ -228,6 +233,7 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
     formData,
     items,
     totals,
+    restoredDraft,
     activeBanner,
     setActiveBanner,
     handleFieldChange,

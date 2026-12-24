@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Toaster, toast } from "sonner";
 import { ConfirmModal } from "./components/ConfirmModal/ConfirmModal";
 import { InvoiceForm } from "./components/InvoiceForm/InvoiceForm";
@@ -41,6 +41,7 @@ export function App() {
     formData,
     items,
     totals,
+    restoredDraft,
     activeBanner,
     setActiveBanner,
     handleFieldChange,
@@ -50,6 +51,33 @@ export function App() {
     resetForm,
     applyLoadedInvoice,
   } = useInvoiceForm(refreshStorageUsage);
+
+  const draftToastShownRef = useRef(false);
+
+  // Notify once if an unsaved draft was restored from localStorage
+  useEffect(() => {
+    if (restoredDraft && !draftToastShownRef.current) {
+      draftToastShownRef.current = true;
+      toast.info("Відновлено незбережену чернетку з попередньої сесії.");
+    }
+  }, [restoredDraft]);
+
+  // Prevent mouse wheel scrolling from changing focused number inputs
+  useEffect(() => {
+    function handleWheel() {
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && active.type === "number") {
+        active.blur();
+      }
+    }
+
+    document.addEventListener("wheel", handleWheel, {
+      passive: true,
+      capture: true,
+    });
+    return () =>
+      document.removeEventListener("wheel", handleWheel, { capture: true });
+  }, []);
 
   const {
     directoryName,

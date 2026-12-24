@@ -46,6 +46,23 @@
   font-weight: 500;
 }
 
+.fieldHint {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.fieldHint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--color-text);
+  background-color: var(--color-surface-muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+}
+
 .directoryPickerRow {
   display: flex;
   flex-direction: column;

@@ -109,6 +109,14 @@ export function InvoiceForm({
           onChange={(e) => onFieldChange("fileName", e.target.value)}
           required
         />
+        <span className={styles.fieldHint}>
+          Сформується:{" "}
+          <code>
+            {formData.fileName.trim() || "Накладна"}_
+            {formData.invoiceDate || "YYYY-MM-DD"}_
+            {formData.invoiceNumber.trim() || "№"}.docx
+          </code>
+        </span>
       </label>
       <label className={styles.field}>
         Постачальник:

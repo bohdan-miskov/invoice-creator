@@ -12,7 +12,7 @@ const PRODUCTS_KEY = "products";
 const INVOICE_HISTORY_KEY = "invoiceHistory";
 const INVOICE_DRAFT_KEY = "invoiceDraft";
 
-export const MAX_HISTORY_ITEMS = 10;
+export const MAX_HISTORY_ITEMS = 20;
 // Most browsers provide ~5 MiB per origin for localStorage
 export const ESTIMATED_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024;
 export const STORAGE_WARNING_PERCENT = 80;
