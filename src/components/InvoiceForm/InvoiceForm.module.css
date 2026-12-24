@@ -49,21 +49,49 @@
 .directoryPickerRow {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
-.directoryPickerRow button {
-  width: 100%;
+.directoryMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .chosenPath {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 5px;
   margin-left: 2px;
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--color-primary);
+}
+
+.chosenPathPrompt {
+  color: var(--color-warning);
+}
+
+.chosenPathDenied {
+  color: var(--color-danger);
+}
+
+.chosenPathText {
+  overflow-wrap: anywhere;
+}
+
+.chosenPathHint {
+  font-weight: 400;
+  font-size: 0.84rem;
+}
+
+.directoryActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .checkboxWrapper {

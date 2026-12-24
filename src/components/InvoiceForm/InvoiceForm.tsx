@@ -1,11 +1,13 @@
 import type { FormEvent } from "react";
 import clsx from "clsx";
 import {
+  AlertTriangle,
   Check,
   FileDown,
   FolderOpen,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,6 +34,7 @@ interface InvoiceFormProps {
   products: string[];
   totals: InvoiceTotals;
   chosenDirName: string;
+  dirPermission: PermissionState | null;
   isGenerating: boolean;
   activeBanner: ActiveLoadedBanner | null;
   onDismissBanner: () => void;
@@ -45,6 +48,8 @@ interface InvoiceFormProps {
   onDeleteLastRow: () => void;
   onRequestClearForm: () => void;
   onChooseDirectory: () => void;
+  onRestoreDirectoryAccess: () => void;
+  onClearDirectory: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
@@ -54,6 +59,7 @@ export function InvoiceForm({
   products,
   totals,
   chosenDirName,
+  dirPermission,
   isGenerating,
   activeBanner,
   onDismissBanner,
@@ -64,6 +70,8 @@ export function InvoiceForm({
   onDeleteLastRow,
   onRequestClearForm,
   onChooseDirectory,
+  onRestoreDirectoryAccess,
+  onClearDirectory,
   onSubmit,
 }: InvoiceFormProps) {
   return (
@@ -143,8 +151,8 @@ export function InvoiceForm({
           required
         />
       </label>
-      <label className={styles.field}>
-        Директорія збереження:
+      <div className={styles.field}>
+        <span>Директорія збереження:</span>
         <div className={styles.directoryPickerRow}>
           <Button
             id="chooseDirBtn"
@@ -153,20 +161,70 @@ export function InvoiceForm({
             leftIcon={<FolderOpen size={17} strokeWidth={2} />}
             onClick={onChooseDirectory}
           >
-            Вибрати папку
+            {chosenDirName ? "Змінити папку" : "Вибрати папку"}
           </Button>
-          <span id="chosenPathLabel" className={styles.chosenPath}>
-            {chosenDirName ? (
-              <>
-                <Check size={16} strokeWidth={2.4} />
-                {chosenDirName}
-              </>
-            ) : (
-              "(не вибрано)"
+          <div className={styles.directoryMeta}>
+            <span
+              id="chosenPathLabel"
+              className={clsx(
+                styles.chosenPath,
+                chosenDirName &&
+                  dirPermission === "prompt" &&
+                  styles.chosenPathPrompt,
+                chosenDirName &&
+                  dirPermission === "denied" &&
+                  styles.chosenPathDenied
+              )}
+            >
+              {chosenDirName ? (
+                <>
+                  {dirPermission === "prompt" || dirPermission === "denied" ? (
+                    <AlertTriangle size={15} strokeWidth={2} />
+                  ) : (
+                    <Check size={16} strokeWidth={2.4} />
+                  )}
+                  <span className={styles.chosenPathText}>{chosenDirName}</span>
+                  {dirPermission === "prompt" && (
+                    <span className={styles.chosenPathHint}>
+                      (потрібне підтвердження доступу)
+                    </span>
+                  )}
+                  {dirPermission === "denied" && (
+                    <span className={styles.chosenPathHint}>
+                      (доступ заборонено)
+                    </span>
+                  )}
+                </>
+              ) : (
+                "(не вибрано)"
+              )}
+            </span>
+
+            {chosenDirName && (
+              <div className={styles.directoryActions}>
+                {dirPermission === "prompt" && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<ShieldCheck size={14} strokeWidth={2} />}
+                    onClick={onRestoreDirectoryAccess}
+                  >
+                    Надати доступ
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<X size={14} strokeWidth={2} />}
+                  onClick={onClearDirectory}
+                >
+                  Скинути
+                </Button>
+              </div>
             )}
-          </span>
+          </div>
         </div>
-      </label>
+      </div>
       <label className={styles.checkboxWrapper}>
         <input
           type="checkbox"

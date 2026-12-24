@@ -9,7 +9,6 @@ import { calculateInvoiceTotals } from "./calculations";
 
 const LAST_INVOICE_NUMBER_KEY = "lastInvoiceNumber";
 const PRODUCTS_KEY = "products";
-const SAVE_DIR_NAME_KEY = "saveDirName";
 const INVOICE_HISTORY_KEY = "invoiceHistory";
 const INVOICE_DRAFT_KEY = "invoiceDraft";
 
@@ -274,9 +273,7 @@ export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
   if (!window.showDirectoryPicker) {
     throw new Error("UNSUPPORTED_DIRECTORY_PICKER");
   }
-  const handle = await window.showDirectoryPicker();
-  safeSetItem(SAVE_DIR_NAME_KEY, handle.name);
-  return handle;
+  return window.showDirectoryPicker();
 }
 
 export async function saveBlobToTarget(

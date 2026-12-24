@@ -10,6 +10,7 @@ import {
   useConfirmModal,
   useInvoiceForm,
   useInvoiceStorage,
+  useSaveDirectory,
 } from "./hooks";
 import type {
   LoadMode,
@@ -23,7 +24,6 @@ import {
   getTodayDateString,
   isDirectoryPickerSupported,
   loadInvoiceNumber,
-  pickSaveDirectory,
 } from "./utils/storage";
 import styles from "./App.module.css";
 
@@ -55,8 +55,14 @@ export function App() {
     applyLoadedInvoice,
   } = useInvoiceForm(refreshStorageUsage);
 
-  const [directoryHandle, setDirectoryHandle] =
-    useState<FileSystemDirectoryHandle | null>(null);
+  const {
+    directoryName,
+    permission: dirPermission,
+    chooseDirectory,
+    restoreAccess,
+    clearDirectory,
+    ensureWriteAccess,
+  } = useSaveDirectory();
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewResetKey, setPreviewResetKey] = useState(0);
 
@@ -244,9 +250,14 @@ export function App() {
     }
 
     try {
-      const handle = await pickSaveDirectory();
-      setDirectoryHandle(handle);
-      toast.success(`Обрано папку збереження: "${handle.name}".`);
+      const { handle, persisted } = await chooseDirectory();
+      if (persisted) {
+        toast.success(`Обрано папку збереження: "${handle.name}".`);
+      } else {
+        toast.warning(
+          `Обрано папку "${handle.name}", але браузер не дозволив зберегти її між перезавантаженнями.`
+        );
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -256,16 +267,39 @@ export function App() {
     }
   }
 
+  async function handleRestoreDirectoryAccess(): Promise<void> {
+    const nextPermission = await restoreAccess();
+    if (nextPermission === "granted") {
+      toast.success(`Доступ до папки "${directoryName}" відновлено.`);
+    } else {
+      toast.warning(
+        `Доступ до папки "${directoryName}" не надано. Файли завантажуватимуться стандартно.`
+      );
+    }
+  }
+
+  async function handleClearDirectory(): Promise<void> {
+    await clearDirectory();
+    toast.success("Папку збереження скинуто. Файли завантажуватимуться стандартно.");
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (isGenerating) return;
 
     setIsGenerating(true);
     try {
+      const access = await ensureWriteAccess();
+      if (access.fallbackUsed && access.deniedName) {
+        toast.warning(
+          `Немає доступу до папки "${access.deniedName}" — файл буде завантажено стандартно у «Завантаження».`
+        );
+      }
+
       const result = await generateDocx({
         ...formData,
         items,
-        directoryHandle,
+        directoryHandle: access.handle,
       });
 
       syncAfterGeneration(
@@ -315,7 +349,8 @@ export function App() {
         items={items}
         products={products}
         totals={totals}
-        chosenDirName={directoryHandle?.name ?? ""}
+        chosenDirName={directoryName}
+        dirPermission={dirPermission}
         isGenerating={isGenerating}
         activeBanner={activeBanner}
         onDismissBanner={() => setActiveBanner(null)}
@@ -326,6 +361,8 @@ export function App() {
         onDeleteLastRow={handleRequestDeleteLastRow}
         onRequestClearForm={handleRequestClearForm}
         onChooseDirectory={handleChooseDirectory}
+        onRestoreDirectoryAccess={handleRestoreDirectoryAccess}
+        onClearDirectory={handleClearDirectory}
         onSubmit={handleSubmit}
       />
 
