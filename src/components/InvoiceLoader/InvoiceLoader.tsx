@@ -11,6 +11,7 @@ import { formatBytes, formatMoney } from "../../utils/calculations";
 import { parseDocxInvoice } from "../../utils/docxParser";
 import { MAX_HISTORY_ITEMS } from "../../utils/storage";
 import { Button } from "../Button/Button";
+import { Tooltip } from "../Tooltip/Tooltip";
 import styles from "./InvoiceLoader.module.css";
 
 interface InvoiceLoaderProps {
@@ -209,14 +210,15 @@ export function InvoiceLoader({
               <span className={styles.parsedBadge}>Файл розпізнано</span>
               <div className={styles.fileName}>{parsedPreview.sourceName}</div>
             </div>
-            <Button
-              variant="iconClose"
-              aria-label="Закрити попередній перегляд файлу"
-              title="Закрити"
-              onClick={() => setParsedPreviewState(null)}
-            >
-              <X size={16} strokeWidth={2} />
-            </Button>
+            <Tooltip content="Закрити">
+              <Button
+                variant="iconClose"
+                aria-label="Закрити попередній перегляд файлу"
+                onClick={() => setParsedPreviewState(null)}
+              >
+                <X size={16} strokeWidth={2} />
+              </Button>
+            </Tooltip>
           </div>
 
           <div className={styles.meta}>
@@ -339,40 +341,43 @@ export function InvoiceLoader({
                     </div>
 
                     <div className={styles.historyItemActions}>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        leftIcon={<Pencil size={14} strokeWidth={2} />}
-                        title="Завантажити з оригінальним № і датою, щоб виправити цю накладну"
-                        onClick={() =>
-                          onRequestLoad(preview, "edit", "з історії браузера")
-                        }
-                      >
-                        Редагувати
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<Copy size={14} strokeWidth={2} />}
-                        title="Скопіювати товари і реквізити з новим № та сьогоднішньою датою"
-                        onClick={() =>
-                          onRequestLoad(
-                            preview,
-                            "duplicate",
-                            "з історії браузера"
-                          )
-                        }
-                      >
-                        Дублювати
-                      </Button>
-                      <Button
-                        variant="iconDanger"
-                        aria-label={`Видалити накладну № ${record.data.invoiceNumber} з історії`}
-                        title="Видалити з історії"
-                        onClick={() => onRequestDeleteHistory(record)}
-                      >
-                        <X size={16} strokeWidth={2} />
-                      </Button>
+                      <Tooltip content="Завантажити з оригінальним № і датою, щоб виправити цю накладну">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          leftIcon={<Pencil size={14} strokeWidth={2} />}
+                          onClick={() =>
+                            onRequestLoad(preview, "edit", "з історії браузера")
+                          }
+                        >
+                          Редагувати
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content="Скопіювати товари і реквізити з новим № та сьогоднішньою датою">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<Copy size={14} strokeWidth={2} />}
+                          onClick={() =>
+                            onRequestLoad(
+                              preview,
+                              "duplicate",
+                              "з історії браузера"
+                            )
+                          }
+                        >
+                          Дублювати
+                        </Button>
+                      </Tooltip>
+                      <Tooltip content="Видалити з історії">
+                        <Button
+                          variant="iconDanger"
+                          aria-label={`Видалити накладну № ${record.data.invoiceNumber} з історії`}
+                          onClick={() => onRequestDeleteHistory(record)}
+                        >
+                          <X size={16} strokeWidth={2} />
+                        </Button>
+                      </Tooltip>
                     </div>
                   </li>
                 );

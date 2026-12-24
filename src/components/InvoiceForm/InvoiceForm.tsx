@@ -21,6 +21,7 @@ import type {
 import { Button } from "../Button/Button";
 import { InvoiceSummary } from "../InvoiceSummary/InvoiceSummary";
 import { ProductRow } from "../ProductRow/ProductRow";
+import { Tooltip } from "../Tooltip/Tooltip";
 import styles from "./InvoiceForm.module.css";
 
 export interface ActiveLoadedBanner {
@@ -98,13 +99,15 @@ export function InvoiceForm({
               ? `Режим редагування: завантажено накладну № ${activeBanner.invoiceNumber} (номер і дата збережені).`
               : `Режим дублювання: скопійовано накладну № ${activeBanner.invoiceNumber} (підставлено новий номер і сьогоднішню дату).`}
           </span>
-          <Button
-            variant="iconClose"
-            aria-label="Сховати підказку режиму"
-            onClick={onDismissBanner}
-          >
-            <X size={16} strokeWidth={2} />
-          </Button>
+          <Tooltip content="Сховати підказку">
+            <Button
+              variant="iconClose"
+              aria-label="Сховати підказку режиму"
+              onClick={onDismissBanner}
+            >
+              <X size={16} strokeWidth={2} />
+            </Button>
+          </Tooltip>
         </div>
       )}
 

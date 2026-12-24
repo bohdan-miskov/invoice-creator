@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Copy, X } from "lucide-react";
 import type { ProductItem, ProductItemField } from "../../types/invoice";
 import { calculateRowTotals, formatMoney } from "../../utils/calculations";
 import { Button } from "../Button/Button";
+import { Tooltip } from "../Tooltip/Tooltip";
 import styles from "./ProductRow.module.css";
 
 interface ProductRowProps {
@@ -54,45 +55,51 @@ export function ProductRow({
       <div className={styles.header}>
         <span className={styles.number}>Позиція #{index + 1}</span>
         <div className={styles.headerActions}>
-          <Button
-            variant="iconClose"
-            disabled={isFirst}
-            aria-label={`Перемістити позицію #${index + 1} вгору`}
-            title="Перемістити вгору"
-            onClick={() => onMove(item.id, "up")}
-          >
-            <ArrowUp size={15} strokeWidth={2} />
-          </Button>
-          <Button
-            variant="iconClose"
-            disabled={isLast}
-            aria-label={`Перемістити позицію #${index + 1} вниз`}
-            title="Перемістити вниз"
-            onClick={() => onMove(item.id, "down")}
-          >
-            <ArrowDown size={15} strokeWidth={2} />
-          </Button>
-          <Button
-            variant="iconClose"
-            aria-label={`Дублювати позицію #${index + 1}`}
-            title="Дублювати позицію"
-            onClick={() => onDuplicate(item.id)}
-          >
-            <Copy size={14} strokeWidth={2} />
-          </Button>
-          <Button
-            variant="iconDanger"
-            disabled={!canDelete}
-            aria-label={`Видалити позицію #${index + 1}`}
-            title={
+          <Tooltip content="Перемістити вгору" disabled={isFirst}>
+            <Button
+              variant="iconClose"
+              disabled={isFirst}
+              aria-label={`Перемістити позицію #${index + 1} вгору`}
+              onClick={() => onMove(item.id, "up")}
+            >
+              <ArrowUp size={15} strokeWidth={2} />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Перемістити вниз" disabled={isLast}>
+            <Button
+              variant="iconClose"
+              disabled={isLast}
+              aria-label={`Перемістити позицію #${index + 1} вниз`}
+              onClick={() => onMove(item.id, "down")}
+            >
+              <ArrowDown size={15} strokeWidth={2} />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Дублювати позицію">
+            <Button
+              variant="iconClose"
+              aria-label={`Дублювати позицію #${index + 1}`}
+              onClick={() => onDuplicate(item.id)}
+            >
+              <Copy size={14} strokeWidth={2} />
+            </Button>
+          </Tooltip>
+          <Tooltip
+            content={
               canDelete
                 ? "Видалити цю позицію"
                 : "У накладній має бути щонайменше одна позиція"
             }
-            onClick={() => onRequestDelete(item, index)}
           >
-            <X size={16} strokeWidth={2} />
-          </Button>
+            <Button
+              variant="iconDanger"
+              disabled={!canDelete}
+              aria-label={`Видалити позицію #${index + 1}`}
+              onClick={() => onRequestDelete(item, index)}
+            >
+              <X size={16} strokeWidth={2} />
+            </Button>
+          </Tooltip>
         </div>
       </div>
 
