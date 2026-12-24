@@ -4,9 +4,8 @@
   background-color: rgb(16, 24, 40, 0.5);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 16px;
+  overflow-y: auto;
   z-index: 1000;
   animation: fadeIn 180ms ease-out forwards;
 }
@@ -18,7 +17,8 @@
 
 .dialog {
   width: 100%;
-  max-height: calc(100dvh - 32px);
+  margin: auto;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface);
@@ -43,7 +43,7 @@
 }
 
 .sizeLg {
-  max-width: 640px;
+  max-width: 680px;
 }
 
 .bodyScrollable {
@@ -54,6 +54,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -63,6 +64,7 @@
   from {
     opacity: 1;
   }
+
   to {
     opacity: 0;
   }
@@ -73,6 +75,7 @@
     opacity: 0;
     transform: translateY(10px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -84,6 +87,7 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+
   to {
     opacity: 0;
     transform: translateY(8px) scale(0.98);

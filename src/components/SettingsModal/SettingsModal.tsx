@@ -93,11 +93,30 @@ function SettingsFormContent({
         </div>
       </div>
 
-      <div className={styles.fields}>
-        <div className={styles.field}>
+      <div className={styles.body}>
+        <div className={styles.scaleCard}>
           <div className={styles.scaleHeader}>
-            <label htmlFor="uiScaleRange">Масштаб сторінки:</label>
-            <span className={styles.scaleBadge}>{uiScale}%</span>
+            <div className={styles.scaleLabelGroup}>
+              <label htmlFor="uiScaleRange" className={styles.fieldLabel}>
+                Масштаб сторінки:
+              </label>
+              <span className={styles.scaleBadge}>{uiScale}%</span>
+            </div>
+            <div className={styles.presets}>
+              {UI_SCALE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={clsx(
+                    styles.presetBtn,
+                    uiScale === preset && styles.presetBtnActive
+                  )}
+                  onClick={() => updateScale(preset)}
+                >
+                  {preset}%
+                </button>
+              ))}
+            </div>
           </div>
           <input
             id="uiScaleRange"
@@ -109,72 +128,58 @@ function SettingsFormContent({
             value={uiScale}
             onChange={(e) => updateScale(Number(e.target.value))}
           />
-          <div className={styles.presets}>
-            {UI_SCALE_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className={clsx(
-                  styles.presetBtn,
-                  uiScale === preset && styles.presetBtnActive
-                )}
-                onClick={() => updateScale(preset)}
-              >
-                {preset}%
-              </button>
-            ))}
-          </div>
           <span className={styles.hint}>
-            Пропорційно збільшує шрифти, іконки, кнопки та ширину форми.
-            Змінюється одразу для зручного перегляду.
+            Пропорційно збільшує шрифти, іконки, кнопки, підказки та ширину
+            форми. Змінюється одразу для зручного перегляду.
           </span>
         </div>
 
-        <label className={styles.field}>
-          Крок автонумерації:
-          <input
-            type="number"
-            min="1"
-            step="1"
-            value={step}
-            onChange={(e) => setStep(e.target.value)}
-            required
-          />
-          <span className={styles.hint}>
-            На скільки збільшувати номер наступної накладної (наприклад, 1 або
-            43).
-          </span>
-        </label>
+        <div className={styles.grid}>
+          <label className={styles.field}>
+            Крок автонумерації:
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={step}
+              onChange={(e) => setStep(e.target.value)}
+              required
+            />
+            <span className={styles.hint}>
+              На скільки збільшувати наступний № (наприклад, 1 або 43).
+            </span>
+          </label>
 
-        <label className={styles.field}>
-          Ім&apos;я файлу за замовчуванням:
-          <input
-            type="text"
-            value={defaultFileName}
-            onChange={(e) => setDefaultFileName(e.target.value)}
-            required
-          />
-        </label>
+          <label className={styles.field}>
+            Ім&apos;я файлу за замовчуванням:
+            <input
+              type="text"
+              value={defaultFileName}
+              onChange={(e) => setDefaultFileName(e.target.value)}
+              required
+            />
+          </label>
 
-        <label className={styles.field}>
-          Постачальник за замовчуванням:
-          <input
-            type="text"
-            value={defaultSupplier}
-            onChange={(e) => setDefaultSupplier(e.target.value)}
-            required
-          />
-        </label>
+          <label className={styles.field}>
+            Постачальник за замовчуванням:
+            <input
+              type="text"
+              value={defaultSupplier}
+              onChange={(e) => setDefaultSupplier(e.target.value)}
+              required
+            />
+          </label>
 
-        <label className={styles.field}>
-          Покупець за замовчуванням:
-          <input
-            type="text"
-            value={defaultBuyer}
-            onChange={(e) => setDefaultBuyer(e.target.value)}
-            required
-          />
-        </label>
+          <label className={styles.field}>
+            Покупець за замовчуванням:
+            <input
+              type="text"
+              value={defaultBuyer}
+              onChange={(e) => setDefaultBuyer(e.target.value)}
+              required
+            />
+          </label>
+        </div>
       </div>
 
       <div className={styles.footer}>
@@ -214,7 +219,7 @@ export function SettingsModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleCancel} size="md" labelledBy={titleId}>
+    <Modal isOpen={isOpen} onClose={handleCancel} size="lg" labelledBy={titleId}>
       {isOpen && (
         <SettingsFormContent
           titleId={titleId}
