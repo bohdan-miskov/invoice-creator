@@ -1,7 +1,7 @@
 .viewport {
   position: fixed;
   right: 20px;
-  bottom: 20px;
+  top: 20px;
   z-index: 1100;
   max-width: min(420px, calc(100vw - 32px));
   pointer-events: none;
