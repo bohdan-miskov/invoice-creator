@@ -22,11 +22,7 @@ export function useInvoiceStorage() {
   const [quotaHit, setQuotaHit] = useState(false);
 
   const refreshStorageUsage = useCallback(() => {
-    const nextUsage = getLocalStorageUsage();
-    setStorageUsage(nextUsage);
-    if (!nextUsage.isCritical) {
-      setQuotaHit(false);
-    }
+    setStorageUsage(getLocalStorageUsage());
   }, []);
 
   const syncAfterGeneration = useCallback(
@@ -37,38 +33,36 @@ export function useInvoiceStorage() {
     ) => {
       setProducts(nextProducts);
       setHistory(nextHistory);
-      if (quotaExceeded) {
-        setQuotaHit(true);
-      }
-      refreshStorageUsage();
+      setQuotaHit(quotaExceeded);
+      setStorageUsage(getLocalStorageUsage());
     },
-    [refreshStorageUsage]
+    []
   );
 
-  const deleteHistoryRecord = useCallback(
-    (id: string) => {
-      const nextHistory = removeInvoiceFromHistory(id);
-      setHistory(nextHistory);
-      refreshStorageUsage();
-    },
-    [refreshStorageUsage]
-  );
+  const deleteHistoryRecord = useCallback((id: string) => {
+    const nextHistory = removeInvoiceFromHistory(id);
+    setHistory(nextHistory);
+    setQuotaHit(false);
+    setStorageUsage(getLocalStorageUsage());
+  }, []);
 
   const clearOldSuggestions = useCallback((): number => {
     const { products: nextProducts, removedCount } =
       clearOldProductSuggestions(0.5);
     setProducts(nextProducts);
-    refreshStorageUsage();
+    setQuotaHit(false);
+    setStorageUsage(getLocalStorageUsage());
     return removedCount;
-  }, [refreshStorageUsage]);
+  }, []);
 
   const clearAllSuggestions = useCallback((): number => {
     const { products: nextProducts, removedCount } =
       clearAllProductSuggestions();
     setProducts(nextProducts);
-    refreshStorageUsage();
+    setQuotaHit(false);
+    setStorageUsage(getLocalStorageUsage());
     return removedCount;
-  }, [refreshStorageUsage]);
+  }, []);
 
   return {
     products,
