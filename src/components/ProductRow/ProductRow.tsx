@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import clsx from "clsx";
-import { X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, X } from "lucide-react";
 import type { ProductItem, ProductItemField } from "../../types/invoice";
 import { calculateRowTotals, formatMoney } from "../../utils/calculations";
 import { Button } from "../Button/Button";
@@ -10,7 +11,13 @@ interface ProductRowProps {
   item: ProductItem;
   hasDiscount: boolean;
   canDelete: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  autoFocusName: boolean;
+  onNameFocused: () => void;
   onChange: (id: number, field: ProductItemField, value: string) => void;
+  onDuplicate: (id: number) => void;
+  onMove: (id: number, direction: "up" | "down") => void;
   onRequestDelete: (item: ProductItem, index: number) => void;
 }
 
@@ -19,32 +26,79 @@ export function ProductRow({
   item,
   hasDiscount,
   canDelete,
+  isFirst,
+  isLast,
+  autoFocusName,
+  onNameFocused,
   onChange,
+  onDuplicate,
+  onMove,
   onRequestDelete,
 }: ProductRowProps) {
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const totals = calculateRowTotals(item, hasDiscount);
+
+  useEffect(() => {
+    if (autoFocusName && nameInputRef.current) {
+      nameInputRef.current.focus();
+      nameInputRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+      onNameFocused();
+    }
+  }, [autoFocusName, onNameFocused]);
 
   return (
     <div className={styles.row}>
       <div className={styles.header}>
         <span className={styles.number}>Позиція #{index + 1}</span>
-        <Button
-          variant="iconDanger"
-          disabled={!canDelete}
-          aria-label={`Видалити позицію #${index + 1}`}
-          title={
-            canDelete
-              ? "Видалити цю позицію"
-              : "У накладній має бути щонайменше одна позиція"
-          }
-          onClick={() => onRequestDelete(item, index)}
-        >
-          <X size={16} strokeWidth={2} />
-        </Button>
+        <div className={styles.headerActions}>
+          <Button
+            variant="iconClose"
+            disabled={isFirst}
+            aria-label={`Перемістити позицію #${index + 1} вгору`}
+            title="Перемістити вгору"
+            onClick={() => onMove(item.id, "up")}
+          >
+            <ArrowUp size={15} strokeWidth={2} />
+          </Button>
+          <Button
+            variant="iconClose"
+            disabled={isLast}
+            aria-label={`Перемістити позицію #${index + 1} вниз`}
+            title="Перемістити вниз"
+            onClick={() => onMove(item.id, "down")}
+          >
+            <ArrowDown size={15} strokeWidth={2} />
+          </Button>
+          <Button
+            variant="iconClose"
+            aria-label={`Дублювати позицію #${index + 1}`}
+            title="Дублювати позицію"
+            onClick={() => onDuplicate(item.id)}
+          >
+            <Copy size={14} strokeWidth={2} />
+          </Button>
+          <Button
+            variant="iconDanger"
+            disabled={!canDelete}
+            aria-label={`Видалити позицію #${index + 1}`}
+            title={
+              canDelete
+                ? "Видалити цю позицію"
+                : "У накладній має бути щонайменше одна позиція"
+            }
+            onClick={() => onRequestDelete(item, index)}
+          >
+            <X size={16} strokeWidth={2} />
+          </Button>
+        </div>
       </div>
 
       <div className={styles.fields}>
         <input
+          ref={nameInputRef}
           name="productName"
           list="products"
           placeholder="Назва товару"

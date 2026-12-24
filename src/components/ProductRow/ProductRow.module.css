@@ -16,6 +16,12 @@
   gap: 8px;
 }
 
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .number {
   font-size: 0.82rem;
   font-weight: 600;

@@ -42,11 +42,15 @@ export function App() {
     items,
     totals,
     restoredDraft,
+    pendingFocusItemId,
+    clearPendingFocus,
     activeBanner,
     setActiveBanner,
     handleFieldChange,
     handleItemChange,
     handleAddRow,
+    handleDuplicateRow,
+    handleMoveRow,
     deleteItemById,
     resetForm,
     applyLoadedInvoice,
@@ -377,11 +381,15 @@ export function App() {
         chosenDirName={directoryName}
         dirPermission={dirPermission}
         isGenerating={isGenerating}
+        pendingFocusItemId={pendingFocusItemId}
+        onNameFocused={clearPendingFocus}
         activeBanner={activeBanner}
         onDismissBanner={() => setActiveBanner(null)}
         onFieldChange={handleFieldChange}
         onItemChange={handleItemChange}
         onAddRow={handleAddRow}
+        onDuplicateRow={handleDuplicateRow}
+        onMoveRow={handleMoveRow}
         onDeleteRow={handleRequestDeleteRow}
         onDeleteLastRow={handleRequestDeleteLastRow}
         onRequestClearForm={handleRequestClearForm}

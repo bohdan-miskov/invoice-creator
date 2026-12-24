@@ -102,6 +102,9 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
   const [activeBanner, setActiveBanner] = useState<ActiveLoadedBanner | null>(
     null
   );
+  const [pendingFocusItemId, setPendingFocusItemId] = useState<number | null>(
+    null
+  );
 
   const totals = useMemo(
     () => calculateInvoiceTotals(items, formData.hasDiscount),
@@ -161,10 +164,52 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
   );
 
   const handleAddRow = useCallback(() => {
+    const newItem = createEmptyItem();
     setState((prev) => ({
       ...prev,
-      items: [...prev.items, createEmptyItem()],
+      items: [...prev.items, newItem],
     }));
+    setPendingFocusItemId(newItem.id);
+  }, []);
+
+  const handleDuplicateRow = useCallback((id: number) => {
+    const newId = nextItemId++;
+    setState((prev) => {
+      const idx = prev.items.findIndex((item) => item.id === id);
+      if (idx === -1) return prev;
+      const source = prev.items[idx];
+      const clone: ProductItem = {
+        ...source,
+        id: newId,
+      };
+      const nextItems = [...prev.items];
+      nextItems.splice(idx + 1, 0, clone);
+      return {
+        ...prev,
+        items: nextItems,
+      };
+    });
+    setPendingFocusItemId(newId);
+  }, []);
+
+  const handleMoveRow = useCallback((id: number, direction: "up" | "down") => {
+    setState((prev) => {
+      const idx = prev.items.findIndex((item) => item.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.items.length) return prev;
+      const nextItems = [...prev.items];
+      const [moved] = nextItems.splice(idx, 1);
+      nextItems.splice(targetIdx, 0, moved);
+      return {
+        ...prev,
+        items: nextItems,
+      };
+    });
+  }, []);
+
+  const clearPendingFocus = useCallback(() => {
+    setPendingFocusItemId(null);
   }, []);
 
   const deleteItemById = useCallback((id: number) => {
@@ -234,11 +279,15 @@ export function useInvoiceForm(onDraftSaved?: () => void) {
     items,
     totals,
     restoredDraft,
+    pendingFocusItemId,
+    clearPendingFocus,
     activeBanner,
     setActiveBanner,
     handleFieldChange,
     handleItemChange,
     handleAddRow,
+    handleDuplicateRow,
+    handleMoveRow,
     deleteItemById,
     resetForm,
     applyLoadedInvoice,

@@ -36,6 +36,8 @@ interface InvoiceFormProps {
   chosenDirName: string;
   dirPermission: PermissionState | null;
   isGenerating: boolean;
+  pendingFocusItemId: number | null;
+  onNameFocused: () => void;
   activeBanner: ActiveLoadedBanner | null;
   onDismissBanner: () => void;
   onFieldChange: <K extends keyof InvoiceFormData>(
@@ -44,6 +46,8 @@ interface InvoiceFormProps {
   ) => void;
   onItemChange: (id: number, field: ProductItemField, value: string) => void;
   onAddRow: () => void;
+  onDuplicateRow: (id: number) => void;
+  onMoveRow: (id: number, direction: "up" | "down") => void;
   onDeleteRow: (item: ProductItem, index: number) => void;
   onDeleteLastRow: () => void;
   onRequestClearForm: () => void;
@@ -61,11 +65,15 @@ export function InvoiceForm({
   chosenDirName,
   dirPermission,
   isGenerating,
+  pendingFocusItemId,
+  onNameFocused,
   activeBanner,
   onDismissBanner,
   onFieldChange,
   onItemChange,
   onAddRow,
+  onDuplicateRow,
+  onMoveRow,
   onDeleteRow,
   onDeleteLastRow,
   onRequestClearForm,
@@ -253,7 +261,13 @@ export function InvoiceForm({
             item={item}
             hasDiscount={formData.hasDiscount}
             canDelete={items.length > 1}
+            isFirst={index === 0}
+            isLast={index === items.length - 1}
+            autoFocusName={item.id === pendingFocusItemId}
+            onNameFocused={onNameFocused}
             onChange={onItemChange}
+            onDuplicate={onDuplicateRow}
+            onMove={onMoveRow}
             onRequestDelete={onDeleteRow}
           />
         ))}
