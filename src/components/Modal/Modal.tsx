@@ -15,26 +15,14 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   size?: ModalSize;
-  role?: "dialog" | "alertdialog";
   labelledBy?: string;
-  describedBy?: string;
   closeOnBackdropClick?: boolean;
   closeOnEsc?: boolean;
-  initialFocusRef?: React.RefObject<HTMLElement | null>;
   className?: string;
   children: ReactNode;
 }
 
-const EXIT_DURATION_MS = 180;
-
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
+const EXIT_DURATION_MS = 160;
 
 const SIZE_CLASS: Record<ModalSize, string> = {
   sm: styles.sizeSm,
@@ -46,142 +34,59 @@ export function Modal({
   isOpen,
   onClose,
   size = "md",
-  role = "dialog",
   labelledBy,
-  describedBy,
   closeOnBackdropClick = true,
   closeOnEsc = true,
-  initialFocusRef,
   className,
   children,
 }: ModalProps) {
-  const [shouldRender, setShouldRender] = useState(isOpen);
-  const [phase, setPhase] = useState<"entering" | "open" | "closing">(
-    isOpen ? "entering" : "closing"
-  );
+  const [isRendered, setIsRendered] = useState(isOpen);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const previousActiveRef = useRef<HTMLElement | null>(null);
 
-  // Keep mounted while opening without synchronous setState in useEffect
-  if (isOpen && !shouldRender) {
-    setShouldRender(true);
-    setPhase("entering");
+  if (isOpen && !isRendered) {
+    setIsRendered(true);
   }
 
-  // Manage enter / exit animation lifecycle asynchronously
   useEffect(() => {
-    if (isOpen) {
-      let raf1 = 0;
-      let raf2 = 0;
-      raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          setPhase("open");
-        });
-      });
+    if (isOpen || !isRendered) return;
 
-      return () => {
-        window.cancelAnimationFrame(raf1);
-        window.cancelAnimationFrame(raf2);
-      };
-    }
-
-    if (!shouldRender) return;
-
-    const raf = window.requestAnimationFrame(() => {
-      setPhase("closing");
-    });
     const timer = window.setTimeout(() => {
-      setShouldRender(false);
+      setIsRendered(false);
     }, EXIT_DURATION_MS);
 
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-    };
-  }, [isOpen, shouldRender]);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isRendered]);
 
-  // Body scroll lock (with scrollbar compensation) & focus management
+  // Блокування скролу (scrollbar-gutter: stable на html вже вирішує стрибок)
   useEffect(() => {
     if (!isOpen) return;
 
-    previousActiveRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
-    const prevOverflow = document.body.style.overflow;
-    const prevPaddingRight = document.body.style.paddingRight;
-    const computedPaddingRight =
-      parseFloat(window.getComputedStyle(document.body).paddingRight) || 0;
-    const widthBefore = document.documentElement.clientWidth;
-
-    document.body.style.overflow = "hidden";
-    const widthDelta = document.documentElement.clientWidth - widthBefore;
-    if (widthDelta > 0) {
-      document.body.style.paddingRight = `${computedPaddingRight + widthDelta}px`;
-    }
-
-    const focusTimer = window.setTimeout(() => {
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
-      } else {
-        dialogRef.current?.focus();
-      }
-    }, 0);
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    dialogRef.current?.focus();
 
     return () => {
-      window.clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPaddingRight;
-      previousActiveRef.current?.focus();
+      document.documentElement.style.overflow = prevOverflow;
     };
-  }, [isOpen, initialFocusRef]);
+  }, [isOpen]);
 
-  // Escape key & focus trap
+  // Закриття по Escape
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !closeOnEsc) return;
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && closeOnEsc) {
-        e.stopPropagation();
+      if (e.key === "Escape") {
         onClose();
-        return;
-      }
-
-      if (e.key === "Tab" && dialogRef.current) {
-        const focusable = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        ).filter((el) => el.offsetParent !== null);
-
-        if (focusable.length === 0) {
-          e.preventDefault();
-          dialogRef.current.focus();
-          return;
-        }
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        const active = document.activeElement;
-
-        if (e.shiftKey) {
-          if (active === first || !dialogRef.current.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (active === last || !dialogRef.current.contains(active)) {
-          e.preventDefault();
-          first.focus();
-        }
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, closeOnEsc, onClose]);
 
-  if (!shouldRender) return null;
+  if (!isRendered) return null;
+
+  const isClosing = !isOpen;
 
   function handleBackdropMouseDown(e: MouseEvent<HTMLDivElement>) {
     if (closeOnBackdropClick && e.target === e.currentTarget) {
@@ -191,11 +96,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className={clsx(
-        styles.backdrop,
-        phase === "open" && styles.backdropOpen,
-        phase === "closing" && styles.backdropClosing
-      )}
+      className={clsx(styles.backdrop, isClosing && styles.backdropClosing)}
       onMouseDown={handleBackdropMouseDown}
     >
       <div
@@ -203,19 +104,17 @@ export function Modal({
         className={clsx(
           styles.dialog,
           SIZE_CLASS[size],
-          phase === "open" && styles.dialogOpen,
-          phase === "closing" && styles.dialogClosing,
-          className
+          isClosing && styles.dialogClosing,
+          className,
         )}
-        role={role}
+        role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
         tabIndex={-1}
       >
         {children}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

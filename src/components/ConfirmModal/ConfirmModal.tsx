@@ -39,10 +39,10 @@ export function ConfirmModal({
       isOpen={isOpen}
       onClose={onCancel}
       size="md"
-      role={isDanger ? "alertdialog" : "dialog"}
+      // role={isDanger ? "alertdialog" : "dialog"}
       labelledBy={titleId}
-      describedBy={descId}
-      initialFocusRef={isDanger ? cancelBtnRef : confirmBtnRef}
+      // describedBy={descId}
+      // initialFocusRef={isDanger ? cancelBtnRef : confirmBtnRef}
       className={isDanger ? styles.dialogDanger : styles.dialogDefault}
     >
       <div className={styles.header}>
@@ -54,9 +54,7 @@ export function ConfirmModal({
           )}
         </span>
         <div className={styles.headerText}>
-          {isDanger && (
-            <span className={styles.badgeDanger}>Критична дія</span>
-          )}
+          {isDanger && <span className={styles.badgeDanger}>Критична дія</span>}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
