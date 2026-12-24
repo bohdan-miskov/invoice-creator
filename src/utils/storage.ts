@@ -1,5 +1,6 @@
 import { saveAs } from "file-saver";
 import type {
+  AppSettings,
   InvoiceSnapshot,
   SavedInvoiceRecord,
   SaveStatusState,
@@ -11,6 +12,14 @@ const LAST_INVOICE_NUMBER_KEY = "lastInvoiceNumber";
 const PRODUCTS_KEY = "products";
 const INVOICE_HISTORY_KEY = "invoiceHistory";
 const INVOICE_DRAFT_KEY = "invoiceDraft";
+const APP_SETTINGS_KEY = "appSettings";
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  invoiceNumberStep: 43,
+  defaultFileName: "Накладна",
+  defaultSupplier: "Моно Електро",
+  defaultBuyer: "Фізична особа",
+};
 
 export const MAX_HISTORY_ITEMS = 20;
 // Most browsers provide ~5 MiB per origin for localStorage
@@ -61,16 +70,60 @@ function generateRandomInvoiceNumber(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+export function loadAppSettings(): AppSettings {
+  try {
+    const raw = localStorage.getItem(APP_SETTINGS_KEY);
+    if (!raw) return DEFAULT_APP_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const rawStep = Number(parsed.invoiceNumberStep);
+    const invoiceNumberStep =
+      Number.isInteger(rawStep) && rawStep >= 1
+        ? rawStep
+        : DEFAULT_APP_SETTINGS.invoiceNumberStep;
+
+    const defaultFileName =
+      typeof parsed.defaultFileName === "string" &&
+      parsed.defaultFileName.trim()
+        ? parsed.defaultFileName.trim()
+        : DEFAULT_APP_SETTINGS.defaultFileName;
+
+    const defaultSupplier =
+      typeof parsed.defaultSupplier === "string" &&
+      parsed.defaultSupplier.trim()
+        ? parsed.defaultSupplier.trim()
+        : DEFAULT_APP_SETTINGS.defaultSupplier;
+
+    const defaultBuyer =
+      typeof parsed.defaultBuyer === "string" && parsed.defaultBuyer.trim()
+        ? parsed.defaultBuyer.trim()
+        : DEFAULT_APP_SETTINGS.defaultBuyer;
+
+    return {
+      invoiceNumberStep,
+      defaultFileName,
+      defaultSupplier,
+      defaultBuyer,
+    };
+  } catch {
+    return DEFAULT_APP_SETTINGS;
+  }
+}
+
+export function saveAppSettings(settings: AppSettings): boolean {
+  return safeSetItem(APP_SETTINGS_KEY, JSON.stringify(settings));
+}
+
 export function loadInvoiceNumber(): string {
   try {
     const data = localStorage.getItem(LAST_INVOICE_NUMBER_KEY);
     if (!data) return generateRandomInvoiceNumber();
 
+    const step = loadAppSettings().invoiceNumberStep;
     const parsed: unknown = JSON.parse(data);
     const raw = typeof parsed === "number" ? String(parsed) : String(parsed ?? "").trim();
 
     if (/^\d+$/.test(raw)) {
-      const next = Number(raw) + 43;
+      const next = Number(raw) + step;
       return Number.isFinite(next) ? String(next) : generateRandomInvoiceNumber();
     }
 
@@ -78,7 +131,7 @@ export function loadInvoiceNumber(): string {
     const trailingNumberMatch = raw.match(/^(.*?)(\d+)$/);
     if (trailingNumberMatch) {
       const [, prefix, digits] = trailingNumberMatch;
-      const next = Number(digits) + 43;
+      const next = Number(digits) + step;
       if (Number.isFinite(next)) {
         return `${prefix}${String(next).padStart(digits.length, "0")}`;
       }

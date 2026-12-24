@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Settings } from "lucide-react";
 import { Toaster, toast } from "sonner";
+import { Button } from "./components/Button/Button";
 import { ConfirmModal } from "./components/ConfirmModal/ConfirmModal";
 import { InvoiceForm } from "./components/InvoiceForm/InvoiceForm";
 import { InvoiceLoader } from "./components/InvoiceLoader/InvoiceLoader";
+import { SettingsModal } from "./components/SettingsModal/SettingsModal";
 import { StorageNotice } from "./components/StorageNotice/StorageNotice";
 import { useConfirmModal } from "./hooks/useConfirmModal";
 import { useInvoiceForm } from "./hooks/useInvoiceForm";
 import { useInvoiceStorage } from "./hooks/useInvoiceStorage";
 import { useSaveDirectory } from "./hooks/useSaveDirectory";
 import type {
+  AppSettings,
   LoadMode,
   ParsedInvoicePreview,
   ProductItem,
@@ -19,7 +23,9 @@ import { generateDocx } from "./utils/docxGenerator";
 import {
   getTodayDateString,
   isDirectoryPickerSupported,
+  loadAppSettings,
   loadInvoiceNumber,
+  saveAppSettings,
 } from "./utils/storage";
 import styles from "./App.module.css";
 
@@ -93,6 +99,24 @@ export function App() {
   } = useSaveDirectory();
   const [isGenerating, setIsGenerating] = useState(false);
   const [previewResetKey, setPreviewResetKey] = useState(0);
+  const [settings, setSettings] = useState<AppSettings>(() =>
+    loadAppSettings()
+  );
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  function handleSaveSettings(nextSettings: AppSettings): void {
+    const saved = saveAppSettings(nextSettings);
+    setSettings(nextSettings);
+    setIsSettingsOpen(false);
+    refreshStorageUsage();
+    if (saved) {
+      toast.success("Налаштування збережено.");
+    } else {
+      toast.warning(
+        "Не вдалося зберегти налаштування через переповнене сховище браузера."
+      );
+    }
+  }
 
   function handleRequestDeleteRow(item: ProductItem, index: number): void {
     if (items.length <= 1) return;
@@ -355,7 +379,18 @@ export function App() {
 
   return (
     <main className={styles.container}>
-      <h1 className={styles.title}>Створення видаткової накладної</h1>
+      <header className={styles.pageHeader}>
+        <h1 className={styles.title}>Створення видаткової накладної</h1>
+        <Button
+          variant="secondary"
+          size="sm"
+          className={styles.settingsBtn}
+          leftIcon={<Settings size={15} strokeWidth={2} />}
+          onClick={() => setIsSettingsOpen(true)}
+        >
+          Налаштування
+        </Button>
+      </header>
 
       <StorageNotice
         usage={storageUsage}
@@ -409,6 +444,13 @@ export function App() {
         confirmLabel={modalState?.confirmLabel ?? "Підтвердити"}
         onConfirm={() => modalState?.onConfirm()}
         onCancel={closeModal}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        settings={settings}
+        onSave={handleSaveSettings}
+        onClose={() => setIsSettingsOpen(false)}
       />
     </main>
   );

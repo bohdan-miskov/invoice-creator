@@ -11,6 +11,7 @@ import { calculateInvoiceTotals, isItemEmpty } from "../utils/calculations";
 import {
   clearInvoiceDraft,
   getTodayDateString,
+  loadAppSettings,
   loadInvoiceDraft,
   loadInvoiceNumber,
   saveInvoiceDraft,
@@ -30,10 +31,11 @@ function createEmptyItem(): ProductItem {
 }
 
 function createInitialFormData(): InvoiceFormData {
+  const settings = loadAppSettings();
   return {
-    fileName: "Накладна",
-    supplier: "Моно Електро",
-    buyer: "Фізична особа",
+    fileName: settings.defaultFileName,
+    supplier: settings.defaultSupplier,
+    buyer: settings.defaultBuyer,
     invoiceNumber: loadInvoiceNumber(),
     invoiceDate: getTodayDateString(),
     hasDiscount: false,
@@ -82,10 +84,11 @@ function isDefaultFormState(
   formData: InvoiceFormData,
   items: ProductItem[]
 ): boolean {
+  const settings = loadAppSettings();
   return (
-    formData.fileName === "Накладна" &&
-    formData.supplier === "Моно Електро" &&
-    formData.buyer === "Фізична особа" &&
+    formData.fileName === settings.defaultFileName &&
+    formData.supplier === settings.defaultSupplier &&
+    formData.buyer === settings.defaultBuyer &&
     !formData.hasDiscount &&
     items.length === 1 &&
     isItemEmpty(items[0])

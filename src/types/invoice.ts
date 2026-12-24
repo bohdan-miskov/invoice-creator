@@ -106,6 +106,13 @@ export interface GenerateDocxParams extends InvoiceFormData {
   isEditMode?: boolean;
 }
 
+export interface AppSettings {
+  invoiceNumberStep: number;
+  defaultFileName: string;
+  defaultSupplier: string;
+  defaultBuyer: string;
+}
+
 export interface GenerateDocxResult extends SaveStatusState {
   success: boolean;
   products: string[];
