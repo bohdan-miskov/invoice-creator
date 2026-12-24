@@ -23,8 +23,8 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
-  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-modal: 0 20px 50px rgba(16, 24, 40, 0.24);
+  --shadow-sm: 0 1px 3px rgb(16, 24, 40, 0.06);
+  --shadow-modal: 0 20px 50px rgb(16, 24, 40, 0.24);
 }
 
 *,
@@ -43,14 +43,9 @@ body {
 }
 
 input,
-select,
-button {
+select {
   font-family: inherit;
   font-size: 0.98rem;
-}
-
-input,
-select {
   padding: 9px 11px;
   width: 100%;
   border: 1px solid var(--color-border);
@@ -64,36 +59,17 @@ input:focus,
 select:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(0, 74, 154, 0.14);
+  box-shadow: 0 0 0 3px rgb(0, 74, 154, 0.14);
 }
 
-button {
-  cursor: pointer;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 9px 14px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+input:user-invalid,
+select:user-invalid {
+  border-color: var(--color-danger);
 }
 
-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 74, 154, 0.26);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-button svg {
-  display: block;
-  flex-shrink: 0;
+input:user-invalid:focus,
+select:user-invalid:focus {
+  box-shadow: 0 0 0 3px rgb(180, 67, 67, 0.18);
 }
 
 .sr-only {

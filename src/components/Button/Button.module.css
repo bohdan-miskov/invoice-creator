@@ -1,3 +1,36 @@
+.button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.25;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(0, 74, 154, 0.26);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Variants */
 .primary {
   background-color: var(--color-primary);
   color: #ffffff;
@@ -21,7 +54,7 @@
 .ghost {
   background-color: transparent;
   color: var(--color-primary);
-  border-color: rgba(0, 74, 154, 0.24);
+  border-color: rgb(0, 74, 154, 0.24);
 }
 
 .ghost:hover:not(:disabled) {
@@ -38,7 +71,7 @@
 }
 
 .danger:focus-visible {
-  box-shadow: 0 0 0 3px rgba(180, 67, 67, 0.24);
+  box-shadow: 0 0 0 3px rgb(180, 67, 67, 0.24);
 }
 
 .dangerOutline {
@@ -62,11 +95,6 @@
   background-color: var(--color-danger-soft);
 }
 
-.sm {
-  font-size: 0.86rem;
-  padding: 6px 10px;
-}
-
 .iconClose {
   width: 28px;
   height: 28px;
@@ -78,7 +106,7 @@
 }
 
 .iconClose:hover:not(:disabled) {
-  background-color: rgba(0, 0, 0, 0.08);
+  background-color: rgb(0, 0, 0, 0.08);
   color: var(--color-text);
 }
 
@@ -100,5 +128,42 @@
 }
 
 .iconDanger:focus-visible {
-  box-shadow: 0 0 0 3px rgba(180, 67, 67, 0.24);
+  box-shadow: 0 0 0 3px rgb(180, 67, 67, 0.24);
+}
+
+/* Sizes */
+.sizeSm {
+  font-size: 0.86rem;
+  padding: 6px 10px;
+}
+
+.sizeMd {
+  font-size: 0.96rem;
+  padding: 9px 14px;
+}
+
+.sizeLg {
+  font-size: 1.02rem;
+  padding: 12px 16px;
+  font-weight: 600;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.spinner {
+  animation: buttonSpin 0.8s linear infinite;
+}
+
+@keyframes buttonSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
 }
