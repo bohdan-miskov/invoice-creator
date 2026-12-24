@@ -14,6 +14,7 @@ import {
   parseLocalDate,
   saveBlobToTarget,
   saveInvoiceNumber,
+  saveInvoiceNumberIfHigher,
   saveInvoiceToHistory,
   saveProductsToStorage,
 } from "./storage";
@@ -28,6 +29,7 @@ export async function generateDocx({
   hasDiscount,
   items,
   directoryHandle,
+  isEditMode = false,
 }: GenerateDocxParams): Promise<GenerateDocxResult> {
   const existingProducts = loadProductsFromStorage();
   const existingHistory = loadInvoiceHistory();
@@ -153,7 +155,9 @@ export async function generateDocx({
     }
 
     const productsSaved = saveProductsToStorage(allProducts);
-    const numberSaved = saveInvoiceNumber(trimmedInvoiceNumber);
+    const numberSaved = isEditMode
+      ? saveInvoiceNumberIfHigher(trimmedInvoiceNumber)
+      : saveInvoiceNumber(trimmedInvoiceNumber);
 
     const snapshot: InvoiceSnapshot = {
       fileName: trimmedFileName,

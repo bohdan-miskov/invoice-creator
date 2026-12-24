@@ -296,6 +296,7 @@ export function App() {
         ...formData,
         items,
         directoryHandle: access.handle,
+        isEditMode: activeBanner?.mode === "edit",
       });
 
       syncAfterGeneration(

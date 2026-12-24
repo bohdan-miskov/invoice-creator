@@ -90,8 +90,48 @@ export function loadInvoiceNumber(): string {
   }
 }
 
+function parseInvoiceNumberParts(
+  raw: string
+): { prefix: string; value: number } | null {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(.*?)(\d+)$/);
+  if (!match) return null;
+  const value = Number(match[2]);
+  if (!Number.isFinite(value)) return null;
+  return { prefix: match[1], value };
+}
+
 export function saveInvoiceNumber(number: string): boolean {
   return safeSetItem(LAST_INVOICE_NUMBER_KEY, JSON.stringify(number));
+}
+
+export function saveInvoiceNumberIfHigher(number: string): boolean {
+  try {
+    const existingRaw = localStorage.getItem(LAST_INVOICE_NUMBER_KEY);
+    if (!existingRaw) {
+      return saveInvoiceNumber(number);
+    }
+
+    const parsed: unknown = JSON.parse(existingRaw);
+    const existing =
+      typeof parsed === "number" ? String(parsed) : String(parsed ?? "").trim();
+
+    const candidateParts = parseInvoiceNumberParts(number);
+    const existingParts = parseInvoiceNumberParts(existing);
+
+    if (
+      candidateParts &&
+      existingParts &&
+      candidateParts.prefix === existingParts.prefix &&
+      candidateParts.value > existingParts.value
+    ) {
+      return saveInvoiceNumber(number);
+    }
+
+    return true;
+  } catch {
+    return true;
+  }
 }
 
 export function loadProductsFromStorage(): string[] {
@@ -276,6 +316,36 @@ export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
   return window.showDirectoryPicker();
 }
 
+async function resolveUniqueFileName(
+  directoryHandle: FileSystemDirectoryHandle,
+  desiredFileName: string
+): Promise<{ fileName: string; renamed: boolean }> {
+  const dotIndex = desiredFileName.lastIndexOf(".");
+  const baseName =
+    dotIndex > 0 ? desiredFileName.slice(0, dotIndex) : desiredFileName;
+  const ext = dotIndex > 0 ? desiredFileName.slice(dotIndex) : "";
+
+  for (let counter = 1; counter <= 500; counter += 1) {
+    const candidate =
+      counter === 1 ? desiredFileName : `${baseName} (${counter})${ext}`;
+
+    try {
+      await directoryHandle.getFileHandle(candidate, { create: false });
+      // File exists, try next suffix
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "NotFoundError") {
+        return { fileName: candidate, renamed: counter > 1 };
+      }
+      throw err;
+    }
+  }
+
+  return {
+    fileName: `${baseName} (${Date.now()})${ext}`,
+    renamed: true,
+  };
+}
+
 export async function saveBlobToTarget(
   blob: Blob,
   fileName: string,
@@ -289,15 +359,21 @@ export async function saveBlobToTarget(
     };
   }
 
-  const fileHandle = await directoryHandle.getFileHandle(fileName, {
+  const { fileName: uniqueName, renamed } = await resolveUniqueFileName(
+    directoryHandle,
+    fileName
+  );
+  const fileHandle = await directoryHandle.getFileHandle(uniqueName, {
     create: true,
   });
   const writable = await fileHandle.createWritable();
   await writable.write(blob);
   await writable.close();
 
+  const renameNote = renamed ? " (файл із такою назвою вже існував)" : "";
+
   return {
-    message: `Файл "${fileName}" успішно збережено в директорії "${directoryHandle.name}".`,
+    message: `Файл "${uniqueName}" успішно збережено в директорії "${directoryHandle.name}"${renameNote}.`,
     isError: false,
   };
 }

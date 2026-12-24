@@ -103,6 +103,7 @@ export interface DocxTemplateData {
 export interface GenerateDocxParams extends InvoiceFormData {
   items: ProductItem[];
   directoryHandle: FileSystemDirectoryHandle | null;
+  isEditMode?: boolean;
 }
 
 export interface GenerateDocxResult extends SaveStatusState {
