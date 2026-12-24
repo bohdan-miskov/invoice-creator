@@ -14,12 +14,26 @@ const INVOICE_HISTORY_KEY = "invoiceHistory";
 const INVOICE_DRAFT_KEY = "invoiceDraft";
 const APP_SETTINGS_KEY = "appSettings";
 
+export const MIN_UI_SCALE = 85;
+export const MAX_UI_SCALE = 160;
+export const UI_SCALE_PRESETS = [100, 115, 125, 140, 150] as const;
+
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   invoiceNumberStep: 43,
   defaultFileName: "Накладна",
   defaultSupplier: "Моно Електро",
   defaultBuyer: "Фізична особа",
+  uiScale: 100,
 };
+
+export function applyUiScale(scalePercent: number): void {
+  const clamped = Math.min(
+    MAX_UI_SCALE,
+    Math.max(MIN_UI_SCALE, Math.round(scalePercent))
+  );
+  document.documentElement.style.zoom =
+    clamped === 100 ? "" : String(clamped / 100);
+}
 
 export const MAX_HISTORY_ITEMS = 20;
 // Most browsers provide ~5 MiB per origin for localStorage
@@ -98,11 +112,17 @@ export function loadAppSettings(): AppSettings {
         ? parsed.defaultBuyer.trim()
         : DEFAULT_APP_SETTINGS.defaultBuyer;
 
+    const rawScale = Number(parsed.uiScale);
+    const uiScale = Number.isFinite(rawScale)
+      ? Math.min(MAX_UI_SCALE, Math.max(MIN_UI_SCALE, Math.round(rawScale)))
+      : DEFAULT_APP_SETTINGS.uiScale;
+
     return {
       invoiceNumberStep,
       defaultFileName,
       defaultSupplier,
       defaultBuyer,
+      uiScale,
     };
   } catch {
     return DEFAULT_APP_SETTINGS;

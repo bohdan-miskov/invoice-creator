@@ -1,7 +1,14 @@
 import { useId, useState, type FormEvent } from "react";
+import clsx from "clsx";
 import { RotateCcw, Settings } from "lucide-react";
 import type { AppSettings } from "../../types/invoice";
-import { DEFAULT_APP_SETTINGS } from "../../utils/storage";
+import {
+  applyUiScale,
+  DEFAULT_APP_SETTINGS,
+  MAX_UI_SCALE,
+  MIN_UI_SCALE,
+  UI_SCALE_PRESETS,
+} from "../../utils/storage";
 import { Button } from "../Button/Button";
 import { Modal } from "../Modal/Modal";
 import styles from "./SettingsModal.module.css";
@@ -36,12 +43,19 @@ function SettingsFormContent({
   const [defaultBuyer, setDefaultBuyer] = useState(
     initialSettings.defaultBuyer
   );
+  const [uiScale, setUiScale] = useState(initialSettings.uiScale);
+
+  function updateScale(nextScale: number) {
+    setUiScale(nextScale);
+    applyUiScale(nextScale);
+  }
 
   function handleResetDefaults() {
     setStep(String(DEFAULT_APP_SETTINGS.invoiceNumberStep));
     setDefaultFileName(DEFAULT_APP_SETTINGS.defaultFileName);
     setDefaultSupplier(DEFAULT_APP_SETTINGS.defaultSupplier);
     setDefaultBuyer(DEFAULT_APP_SETTINGS.defaultBuyer);
+    updateScale(DEFAULT_APP_SETTINGS.uiScale);
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -59,6 +73,7 @@ function SettingsFormContent({
       defaultSupplier:
         defaultSupplier.trim() || DEFAULT_APP_SETTINGS.defaultSupplier,
       defaultBuyer: defaultBuyer.trim() || DEFAULT_APP_SETTINGS.defaultBuyer,
+      uiScale,
     });
   }
 
@@ -79,6 +94,42 @@ function SettingsFormContent({
       </div>
 
       <div className={styles.fields}>
+        <div className={styles.field}>
+          <div className={styles.scaleHeader}>
+            <label htmlFor="uiScaleRange">Масштаб сторінки:</label>
+            <span className={styles.scaleBadge}>{uiScale}%</span>
+          </div>
+          <input
+            id="uiScaleRange"
+            type="range"
+            min={MIN_UI_SCALE}
+            max={MAX_UI_SCALE}
+            step={5}
+            className={styles.rangeInput}
+            value={uiScale}
+            onChange={(e) => updateScale(Number(e.target.value))}
+          />
+          <div className={styles.presets}>
+            {UI_SCALE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={clsx(
+                  styles.presetBtn,
+                  uiScale === preset && styles.presetBtnActive
+                )}
+                onClick={() => updateScale(preset)}
+              >
+                {preset}%
+              </button>
+            ))}
+          </div>
+          <span className={styles.hint}>
+            Пропорційно збільшує шрифти, іконки, кнопки та ширину форми.
+            Змінюється одразу для зручного перегляду.
+          </span>
+        </div>
+
         <label className={styles.field}>
           Крок автонумерації:
           <input
@@ -157,14 +208,19 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const titleId = useId();
 
+  function handleCancel() {
+    applyUiScale(settings.uiScale);
+    onClose();
+  }
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" labelledBy={titleId}>
+    <Modal isOpen={isOpen} onClose={handleCancel} size="md" labelledBy={titleId}>
       {isOpen && (
         <SettingsFormContent
           titleId={titleId}
           initialSettings={settings}
           onSave={onSave}
-          onClose={onClose}
+          onClose={handleCancel}
         />
       )}
     </Modal>

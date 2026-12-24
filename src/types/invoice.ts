@@ -111,6 +111,7 @@ export interface AppSettings {
   defaultFileName: string;
   defaultSupplier: string;
   defaultBuyer: string;
+  uiScale: number;
 }
 
 export interface GenerateDocxResult extends SaveStatusState {

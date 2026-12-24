@@ -21,6 +21,7 @@ import type {
 import { formatMoney, isItemEmpty } from "./utils/calculations";
 import { generateDocx } from "./utils/docxGenerator";
 import {
+  applyUiScale,
   getTodayDateString,
   isDirectoryPickerSupported,
   loadAppSettings,
@@ -103,6 +104,10 @@ export function App() {
     loadAppSettings()
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    applyUiScale(settings.uiScale);
+  }, [settings.uiScale]);
 
   function handleSaveSettings(nextSettings: AppSettings): void {
     const saved = saveAppSettings(nextSettings);
