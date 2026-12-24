@@ -1,4 +1,6 @@
-export function sumToWordsUA(amount) {
+export function sumToWordsUA(amount: number | string): string {
+  const numericAmount = typeof amount === "string" ? parseFloat(amount) : amount;
+
   const unitsFeminine = [
     "",
     "одна",
@@ -60,7 +62,10 @@ export function sumToWordsUA(amount) {
     "дев’ятсот",
   ];
 
-  function getWordForm(number, forms) {
+  function getWordForm(
+    number: number,
+    forms: [string, string, string]
+  ): string {
     const lastDigit = number % 10;
     const lastTwoDigits = number % 100;
     if (lastTwoDigits >= 11 && lastTwoDigits <= 19) return forms[2];
@@ -69,7 +74,10 @@ export function sumToWordsUA(amount) {
     return forms[2];
   }
 
-  function groupToWords(n, gender = "masculine") {
+  function groupToWords(
+    n: number,
+    gender: "masculine" | "feminine" = "masculine"
+  ): string {
     if (n === 0) return "нуль";
 
     let words = "";
@@ -99,7 +107,7 @@ export function sumToWordsUA(amount) {
     return words.trim();
   }
 
-  function numberToWords(n) {
+  function numberToWords(n: number): string {
     if (n === 0) return "нуль";
 
     const millions = Math.floor(n / 1_000_000);
@@ -131,8 +139,8 @@ export function sumToWordsUA(amount) {
     return result.trim();
   }
 
-  const hryvnias = Math.floor(amount);
-  const kopiyky = Math.round((amount - hryvnias) * 100);
+  const hryvnias = Math.floor(numericAmount);
+  const kopiyky = Math.round((numericAmount - hryvnias) * 100);
 
   const hryvniaWords = numberToWords(hryvnias);
   const hryvniaForm = getWordForm(hryvnias, ["гривня", "гривні", "гривень"]);
